@@ -116,7 +116,7 @@ Errors: stable machine code, safe message, retryable flag, request ID; e.g. VPN_
 
 ## 6. Accounts, service lifecycle and admin security
 
-System users: nexus-core, nexus-torrent, nexus-viewer (no sudo), privileged helper root, separate owner admin account. `systemd` system services for core, network and worker; session/user service or desktop session supervisor for TV and player; bounded restart backoff and recovery screen. Use watchdog only when service implements notifications. Dedicated autologin account is physical-access convenience, not an authentication boundary. No sensitive settings accessible without admin reauthentication. Use unique pairing code displayed locally, short expiry, rate limits, admin sets credential, TLS cert fingerprint verified on Mac/phone or trusted local CA installed; no instruction to blindly ignore cert warnings. Secure HttpOnly SameSite cookies, CSRF validation, origin/host allowlist, role checks, session expiry and revocation. Default loopback before pairing; bind specific LAN interface when enabled, host firewall limits local subnet; no direct WAN. Phone remote token viewer-only, explicitly paired. SSH key-only owner access, off by default or restricted to trusted LAN; disable root login. Recovery via separate admin login/local console. Threats include malicious torrent metadata, untrusted media, hostile peers, compromised renderer, LAN attacker, cache exhaustion, unsafe installer, stolen disk, supply chain. Document residual physical disk access risk; full disk encryption optional tradeoff with unattended startup, not assumed.
+System users: nexus-core, nexus-torrent, nexus-viewer (no sudo), privileged helper root, separate owner admin account. `systemd` system services for core, network and worker; session/user service or desktop session supervisor for TV and player; bounded restart backoff and recovery screen. Use watchdog only when service implements notifications. Dedicated autologin account is physical-access convenience, not an authentication boundary. No sensitive settings accessible without admin reauthentication. Use unique pairing code displayed locally, short expiry, rate limits, admin sets credential, TLS cert fingerprint verified on Mac/phone or trusted local CA installed; no instruction to blindly ignore cert warnings. Secure HttpOnly SameSite cookies, CSRF validation, origin/host allowlist, role checks, session expiry and revocation. Default loopback before pairing; bind specific LAN interface when enabled, host firewall limits local subnet; no direct WAN. Phone remote token viewer-only, explicitly paired. SSH key-only owner access, off by default or restricted to trusted LAN; disable root login. Recovery via separate admin login/local console. Threats include malicious torrent metadata, untrusted media, hostile peers, compromised renderer, LAN attacker, cache exhaustion, unsafe installer, stolen disk, supply chain. See the [BootGuard threat model](design/bootguard-threat-model.md) for stolen disks and keys, malicious boot paths, and residual physical risks.
 
 ## 7. Repo layout
 
@@ -146,15 +146,30 @@ nexus/
 
 ## 8. Build, USB install and updates
 
+[Nexus BootGuard](adr/0031-full-disk-encryption-and-physical-usb-boot-authentication.md)
+runs before encrypted root is mounted and is independent of Core, the TV UI,
+and the network. All persistent OS, app, media, cache, secret, database,
+log and swap storage lives within LUKS2. The unencrypted EFI partition holds
+only trusted boot content, not an unlock secret. A signed UKI is the proposed
+trust boundary for the kernel, initramfs and effective boot policy.
+Unverified pre-boot or recovery paths do not qualify for release.
+
+BootGuard passes a narrowly scoped physical USB credential to cryptsetup;
+failure keeps the mapper closed and displays the locked screen until a valid
+key arrives. No general-purpose shell is available on that path. After
+unlock, the OS consumes a boot-scoped device association (not the credential)
+only for the optional removal shutdown policy. The separate offline recovery
+path handles independent credentials and keyslots.
+
 The [unsigned viewer package rehearsal](runbooks/build-viewer-package.md)
 exercises packaging and sandboxed startup of the same-user viewer on Ubuntu
 amd64 without installing it on the host. The [offline dependency rehearsal](runbooks/rehearse-offline-viewer.md)
 tests install and reapply on a clean container with no networking, not the
 split-account appliance deployment below.
 
-Mac: run frontend and mocked provider interfaces; real Linux network/systemd/VA-API tests never inferred from macOS. CI uses native Linux x64 runner matching Ubuntu 24.04, pinned runtime/dependencies, lint/unit/integration tests, clean package build, SBOM, checksums and signed manifest. Signing key kept outside repo, use restricted release workflow and owner-controlled trust root. VM smoke test verified installer; manual acceptance on physical PC. Initial install: official Ubuntu amd64 USB, verify publisher checksum/signature, try live session, backup and confirm disk erase, install base, run verified idempotent provisioning bundle from second USB/partition or LAN. Phase 8 enhancement: custom Ubuntu Autoinstall ISO with explicit interactive storage/erase confirmation and owner credential setup [R3]. Installer never contains VPN keys or default passwords; no unattended first-boot internet download of unsigned code. Test no network, wrong architecture, interrupted install, multiple disks, USB not erased accidentally. Document boot menu/UEFI and restore path. Custom logo optional after stable boot.
+Mac: run frontend and mocked provider interfaces; real Linux network/systemd/VA-API tests never inferred from macOS. CI uses native Linux x64 runner matching Ubuntu 24.04, pinned runtime/dependencies, lint/unit/integration tests, clean package build, SBOM, checksums and signed manifest. Signing key kept outside repo, use restricted release workflow and owner-controlled trust root. VM smoke test verified installer; manual acceptance on physical PC. Initial install: official Ubuntu amd64 USB, verify publisher checksum/signature, try live session, backup and confirm disk erase, install the LUKS2 base and enroll independent BootGuard credentials ([installer design](design/phase-3-appliance.md)), then run verified idempotent provisioning bundle from second USB/partition or LAN. Phase 8 enhancement: custom Ubuntu Autoinstall ISO with explicit interactive storage/erase confirmation and owner credential setup [R3]. Installer never contains VPN keys or default passwords; no unattended first-boot internet download of unsigned code. Test no network, wrong architecture, interrupted install, multiple disks, USB not erased accidentally. Document boot menu/UEFI and restore path. Custom logo optional after stable boot.
 
-Updates: verified signed manifest pinned to trusted public key; stage package/version, verify hash/signature and architecture, backup DB/config, stop playback/worker safely, apply release, run migrations/health checks, restore prior binaries + compatible DB backup if health fails. Distinguish app update from OS security patching; maintenance window with explicit reboot approval. A/B OS partitions not required v1; document manual OS recovery and backup. Avoid unsafe downgrade of irreversible DB migrations. No executable downloaded directly by renderer.
+Updates: verified signed manifest pinned to trusted public key; stage package/version, verify hash/signature and architecture, backup DB/config, stop playback/worker safely, apply release, run migrations/health checks, restore prior binaries + compatible DB backup if health fails. Distinguish app update from OS security patching; maintenance window with explicit reboot approval. A/B OS partitions not required v1; document manual OS recovery and backup. Preserve LUKS2 geometry, keyslots and the enforced BootGuard policy during update and rollback; keep only trusted fallback boot paths. Avoid unsafe downgrade of irreversible DB migrations. No executable downloaded directly by renderer.
 
 ## 9. Observability and test strategy
 

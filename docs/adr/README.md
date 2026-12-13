@@ -36,6 +36,7 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0028](0028-amd64-viewer-package.md) | Proposed | Unsigned amd64 viewer package rehearsal |
 | [0029](0029-offline-viewer-dependency-rehearsal.md) | Proposed | Offline viewer dependency closure rehearsal |
 | [0030](0030-packaged-viewer-rollback-rehearsal.md) | Proposed | Offline rollback with real viewer packages |
+| [0031](0031-full-disk-encryption-and-physical-usb-boot-authentication.md) | Proposed | Full-Disk Encryption and Physical USB Boot Authentication |
 
 
 Use [template](TEMPLATE.md) for new decisions.

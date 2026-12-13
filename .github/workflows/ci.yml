@@ -8,6 +8,20 @@ permissions:
   contents: read
 
 jobs:
+  bootguard-luks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install cryptsetup on the disposable runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cryptsetup-bin
+      - name: Rehearse LUKS2 enrollment and revocation without a block device
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: bash tools/bootguard/verify-luks-keyslots.sh
+
   tv-scaffold:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

@@ -50,8 +50,11 @@ Priority: P0 release-blocking for v1; P1 next release; P2 optional. Requirement 
 
 | ID | Priority | Requirement / observable acceptance |
 |---|---|---|
-| BOOT-01 | P0 | Cold boot launches a full-screen home UI without normal desktop intervention. No VPN dependency for local browsing. |
-| BOOT-02 | P0 | Crash/reboot recovery restores usable UI and preserves watch history; restart loops stop in recovery mode. |
+| BOOT-01 | P0 | Cold boot with an authorised BootGuard USB key launches a full-screen home UI without keyboard or normal desktop intervention. No VPN dependency for local browsing. |
+| BOOT-02 | P0 | Crash/reboot recovery restores usable UI and preserves watch history; restart loops stop in recovery mode after authentication. |
+| BOOT-03 | P0 | LUKS2 protects all persistent appliance data and swap. The early-boot UI shows a locked-volume screen if no valid USB credential is present, without mounting root or exposing a shell. Valid insertion continues the same boot where supported. |
+| BOOT-04 | P0 | Default ignition-only USB authentication, optional controlled shutdown on key removal, and offline emergency recovery with independent backup keys, revocation and rotation. |
+| BOOT-05 | P0 | Verified pre-boot chain protects authentication policy; weaker unverified platforms are development-only. Installations generate unique credentials locally, never in delivered boot or CI artifacts. FIDO2 is an investigation, not a v1 release dependency. |
 | UI-01 | P0 | Home, Library, Movies, Series, Search, Settings and playback views have consistent TV navigation, back behavior and focus restoration. |
 | UI-02 | P0 | Every normal viewing action works via directional/select/back/media inputs; on-screen keyboard supports text entry. |
 | UI-03 | P0 | Loading, empty, offline, error, no-source, buffering and VPN-blocked states are explicit, recoverable and accessible. |
@@ -76,9 +79,9 @@ Priority: P0 release-blocking for v1; P1 next release; P2 optional. Requirement 
 | REM-02 | P0 | Fallback local-network phone remote or inexpensive confirmed-compatible HID remote; actual sofa input must pass before appliance release. |
 | ADM-01 | P0 | Authenticated LAN admin settings, source management, VPN status, storage, logs and device diagnostics; loopback-only before pairing. |
 | ADM-02 | P0 | Admin can reboot, shut down and initiate verified update through narrow authorised actions. Viewer cannot change privileged configuration. |
-| INST-01 | P0 | Verified amd64 release transferable by USB; documented manual installation first, repeatable provisioner and recovery. |
+| INST-01 | P0 | Verified amd64 release transferable by USB; documented manual encrypted installation first, explicit disk approval, BootGuard enrollment, repeatable provisioner and offline recovery. |
 | INST-02 | P1 | Custom bootable ISO with interactive disk selection/erase confirmation, recovery instructions and first-run setup. |
-| UPD-01 | P0 | Versioned verified release packages, backups, safe update failure/rollback and no updates during playback unless explicitly approved. |
+| UPD-01 | P0 | Versioned verified release packages, backups, safe update failure/rollback preserving BootGuard and encryption, and no updates during playback unless explicitly approved. |
 | WEB-01 | P1 | Responsive authenticated library browsing, optional direct-play LAN media streaming and synced progress. No public exposure by default. |
 | WEB-02 | P2 | Multi-user profiles, remote access via separately approved private networking and additional client devices. |
 
@@ -96,7 +99,7 @@ These are initial engineering targets, not measurements. Test on the actual PC, 
 
 | Metric | v1 target / test |
 |---|---|
-| Cold boot | ≤45 s to usable UI in 9/10 trials, measured from power-on; report firmware impact |
+| Cold boot | ≤45 s to usable UI in 9/10 trials, measured from power-on with a valid preinserted USB key; report firmware and unlock impact |
 | Focus response | p95 ≤100 ms from delivered input to visible focus change, 100 interactions |
 | Local play start | ≤3 s p95 over 20 starts of reference files from SSD |
 | Torrent start | ≤15 s median on controlled seeded fixture with sufficient throughput; no promise on public peers |
@@ -113,7 +116,7 @@ Not a new kernel, general-purpose desktop, commercial streaming service, DRM byp
 
 ## 9. Release acceptance
 
-All P0 requirements pass or are explicitly waived by owner, except VPN fail-closed, credential handling, disk erase protection and privilege isolation which cannot be waived for release. Hardware report records TV modes, GPU decode profiles, SSD capacity/health, networking and remote results. Real authorised fixture playback passes. Recovery and rollback proven, package checksums/signatures verified, backup/restore documented, outstanding P1/P2 tracked. Publish results with commit hash, test environment and known issues.
+All P0 requirements pass or are explicitly waived by owner, except VPN fail-closed, credential handling, disk erase protection, BootGuard (BOOT-03–05) and privilege isolation which cannot be waived for release. Hardware report records TV modes, GPU decode profiles, SSD capacity/health, networking and remote results. Real authorised fixture playback passes. Recovery and rollback proven, package checksums/signatures verified, backup/restore documented, outstanding P1/P2 tracked. Publish results with commit hash, test environment and known issues. BootGuard requires the [VM acceptance matrix](runbooks/bootguard-vm-acceptance.md) and repeat verification on physical target firmware and USB hardware, including locked boot after interrupted updates and rollback.
 
 ## 10. Proposed integration scope
 

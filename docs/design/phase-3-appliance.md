@@ -10,6 +10,19 @@ authorization to install on the target.
   capacity, and confirms erasure in the OS installer. Nexus provisioning
   runs only on the installed OS and never partitions, formats, or guesses a
   destination disk. No custom ISO for v1.
+- **BootGuard installation gate:** After owner approval of the destination,
+  create a non-secret EFI partition and a LUKS2-backed system with encrypted
+  swap and all persistent appliance paths inside that boundary. Generate
+  unique volume and USB credentials on the installed appliance environment,
+  not on the media build server. Use separate installer, primary key, and
+  backup media; test backup USB and independent offline recovery before
+  commissioning. Install and verify the signed early-boot image, kernel
+  command-line policy, root-device binding, and locked-state behavior before
+  enabling appliance autostart. If the manual Ubuntu installer cannot
+  produce this profile, validate a staged post-install boot-image and
+  enrollment flow in a disposable VM; do not ship the weaker baseline.
+  See [ADR-0031](../adr/0031-full-disk-encryption-and-physical-usb-boot-authentication.md)
+  and the [BootGuard VM acceptance plan](../runbooks/bootguard-vm-acceptance.md).
 - **Artifact and preflight:** Publish separately signed, versioned amd64
   debs plus a lock of supported Ubuntu package versions, offline dependency
   bundle, checksums, and an SBOM. Verify signature, archive hashes, OS,
@@ -58,7 +71,8 @@ authorization to install on the target.
   installs, reapply, interrupted apply, invalid signatures, dependency gaps,
   migration failure, and restore compatibility on an amd64 VM first. Manual
   owner recovery can disable the viewer session and restore the known-good
-  release and matching DB. No silent fallback outside the app's security
+  release and matching DB, preserving all encryption and BootGuard checks.
+  Boot recovery uses separately verified offline media, not a locked-screen shell. No silent fallback outside the app's security
   boundary. The [state-snapshot and rollback rehearsal](../runbooks/state-snapshot-and-rollback.md)
   implements SQLite copy-to-new-path and a synthetic package rollback in CI;
   it does not switch live state or activate an appliance.

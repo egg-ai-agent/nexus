@@ -7,7 +7,7 @@ Each phase is a small reviewable pull request or series. Record actual commands,
 | 0 — Discovery | Establish Git repo and CI skeleton; record host specs, backups, USB capacity, TV/audio, network, GPU profiles, remote receiver availability; validate architecture ADRs; choose dependency versions after spikes. | Owner reviewed baseline; missing hardware explicitly tracked. Live Linux boot and hardware test on target before erase. |
 | 1 — UI scaffold | React/Electron with mock library, mock VPN, typed contracts, focus engine, design tokens, all key TV screens, error/empty states. | Unit/E2E tests for directional focus, back, keyboard, offline and mocked playback; Electron sandbox verified. No real torrent. |
 | 2 — Core + native player | SQLite migrations, local library, progress, mpv lifecycle/IPC, actual local fixture playback, core socket. | 1080p playback and audio/subtitle/seek/resume tests on PC; focus restored; codec diagnostics. |
-| 3 — OS appliance | Ubuntu install and idempotent provisioning, viewer session, auto-start, systemd, logs, recovery account. | Verified USB/manual install, owner disk confirmation, 10 boot trials and process kill recovery; documented rollback. |
+| 3 — OS appliance | Encrypted Ubuntu install, BootGuard early-boot USB auth and offline recovery, viewer session, auto-start and systemd. | Pass BootGuard in disposable VMs and on approved physical target; verified USB/manual install, owner disk confirmation, 10 boot trials and process kill recovery; documented rollback. |
 | 4 — Network security | WireGuard namespace, root helper, nftables, DNS/IPv6 handling, health and failure tests with synthetic traffic. | Packet capture confirms zero direct worker traffic under failure cases; no worker access to host DNS/proxy; review privileges. Blocking gate before real P2P. |
 | 5 — Authorised P2P | Python libtorrent worker, verified range bridge, scheduling, bounded cache, source import, state machine. | Controlled licensed fixture start/seek/stall/stop, upload limits, disk full, bad paths, restart and VPN failure; repeat phase 4 tests with worker. |
 | 6 — Remote and admin | Test PDP model with confirmed receiver candidate, configurable mappings, phone fallback, paired LAN TLS admin, settings and diagnostics. | Real sofa remote input passes navigation and playback; failed PDP support disclosed; auth/CSRF, privilege and pairing tests pass. |
@@ -97,7 +97,20 @@ diagnostics.
 
 Install/backup, recovery login, update/rollback, VPN setup and leak verification, remote pairing and input diagnostics, storage cleanup, codec troubleshooting, admin reset and credential rotation. Include actual tested commands, architecture and OS version, expected output and failure handling.
 
+## BootGuard delivery and validation
+
+[ADR-0031](adr/0031-full-disk-encryption-and-physical-usb-boot-authentication.md)
+adds a Phase 3 production gate. First validate an isolated LUKS2 key lifecycle
+on a disposable virtual disk. Next implement and test signed early boot,
+USB retry without a shell, offline enrollment/recovery, and removal policies
+in an amd64 UEFI VM. Then verify the reference firmware, ports, and display
+under the [BootGuard acceptance matrix](runbooks/bootguard-vm-acceptance.md).
+The existing package and container rehearsals do not qualify. Do not modify
+the physical target or the development Mac for these tests.
+
 ## Release checklist
+
+- [ ] BootGuard VM and physical acceptance passed, with encrypted layout, locked boot, authenticated recovery and policy-preserving rollback.
 
 - [ ] Hardware evidence and performance targets recorded.
 - [ ] All P0 criteria tested; explicit owner review of exceptions; security gates cannot be waived.

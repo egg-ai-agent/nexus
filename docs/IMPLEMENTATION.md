@@ -175,9 +175,11 @@ Install/backup, recovery login, update/rollback, VPN setup and leak verification
   on a clean network-disabled Ubuntu 24.04 amd64 container, and reapply left
   dpkg status unchanged (INST-01, UPD-01). The
   [packaged rollback rehearsal](adr/0030-packaged-viewer-rollback-rehearsal.md)
-  extends that check through viewer upgrade, explicit downgrade and
-  recovery of playback progress to a separate database. Local verification passed 91 unit
-  and integration tests (4 Linux-only skipped), 6 browser journeys, lint,
+  passed in [run #35](https://github.com/egg-ai-agent/nexus/actions/runs/49136953054/job/151152808469):
+  viewer upgrade and downgrade left other packages unchanged; the recovered
+  database retained the 3,000 ms checkpoint while live progress stayed at
+  7,000 ms. Local verification passed 91 unit and integration tests
+  (4 Linux-only skipped), 6 browser journeys, lint,
   typecheck, both builds, and both Electron smoke checks. This does not
   validate an installed graphical VM or physical hardware. Next, rehearse
   real session activation, install/reapply and service recovery in an amd64 VM;

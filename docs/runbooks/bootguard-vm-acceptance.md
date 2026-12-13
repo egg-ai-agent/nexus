@@ -7,6 +7,10 @@ regular file, exercises authentication and rotation with cryptsetup, and
 never creates a live mapping. It is not an installer.
 [Ubuntu CI run #39](https://github.com/egg-ai-agent/nexus/actions/runs/49138491769/job/151157691862)
 passed that isolated keyslot test for `7a3ad7a`.
+[Ubuntu CI run #46](https://github.com/egg-ai-agent/nexus/actions/runs/49140886447/job/151165290047)
+also passed locked boot, wrong emulated USB rejection and valid USB
+hot-plug against a real LUKS2 mapping in an offline QEMU/OVMF guest. That
+guest did not mount root, start the appliance, or enforce Secure Boot.
 Use an isolated Ubuntu 24.04 amd64 UEFI VM with disposable virtual disks,
 separate virtual installer and removable-key media, and no host storage
 passthrough or shared credentials. Start with virtual USB insertion and

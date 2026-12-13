@@ -65,5 +65,4 @@ for medium in valid wrong; do
 done
 rm -- valid.key wrong.key
 (cd "$tree" && find . -print0 | cpio --null -o -H newc --quiet | gzip > "$scratch/initramfs.gz")
-cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
 python3 "$source_dir/verify-uefi.py" "$kernel"

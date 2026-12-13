@@ -2,6 +2,7 @@
 
 import json
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -56,7 +57,11 @@ def wait_for(marker: str, guest: subprocess.Popen[bytes], timeout: int = 35) -> 
     raise RuntimeError(f"Guest did not reach {marker}")
 
 
-def rehearse(kernel: str) -> None:
+def rehearse(kernel: str, *, preinserted: bool) -> None:
+    # Each scenario must start with a fresh firmware state and serial log.
+    Path("serial.log").unlink(missing_ok=True)
+    Path("qmp.sock").unlink(missing_ok=True)
+    shutil.copyfile("/usr/share/OVMF/OVMF_VARS_4M.fd", "vars.fd")
     options = [
         "qemu-system-x86_64", "-machine", "q35,accel=tcg", "-cpu", "max",
         "-m", "768M", "-display", "none", "-serial", "file:serial.log",
@@ -71,8 +76,16 @@ def rehearse(kernel: str) -> None:
     ]
     for credential in ("wrong", "valid"):
         options += ["-drive", f"if=none,id={credential},file={credential}.img,format=raw,readonly=on"]
+    if preinserted:
+        options += ["-device", "usb-storage,drive=valid,bus=usb.0,id=valid-key"]
     guest = subprocess.Popen(options, stdin=subprocess.DEVNULL)
     try:
+        if preinserted:
+            output = wait_for(UNLOCKED, guest, timeout=90)
+            if "NEXUS UEFI FIXTURE" not in output:
+                raise RuntimeError("Guest did not unlock via UEFI")
+            print("UEFI guest unlocked with a pre-inserted valid key without input.")
+            return
         with connect("qmp.sock", guest) as client, client.makefile("rwb") as stream:
             json.loads(stream.readline())
             command(stream, "qmp_capabilities", {})
@@ -101,7 +114,8 @@ def rehearse(kernel: str) -> None:
 
 if __name__ == "__main__":
     try:
-        rehearse(sys.argv[1])
+        rehearse(sys.argv[1], preinserted=False)
+        rehearse(sys.argv[1], preinserted=True)
     except (OSError, RuntimeError, ValueError) as error:
         print(f"::error title=BootGuard UEFI rehearsal::{error}", file=sys.stderr)
         trace = Path("serial.log")

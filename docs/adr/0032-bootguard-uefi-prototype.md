@@ -17,6 +17,7 @@ do not retain its disks or make the test initramfs a release artifact.
 
 The VM tests locked boot, rejection of an incorrect emulated USB key,
 and that a correct hot-plug opens a real dm-crypt mapping without reboot.
+It also checks a cold boot with the valid key already attached and no input.
 The VM does not mount root or begin the viewer session, and its direct
 kernel boot does not attest Secure Boot. Do not install the fixture init
 on a system. Production integration still needs the attested system-disk

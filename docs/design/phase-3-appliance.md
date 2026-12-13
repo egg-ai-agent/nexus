@@ -17,7 +17,10 @@ authorization to install on the target.
   A preflight-only mode reports what would change; a dry run never enables
   units, writes service configuration, or changes networking. The
   [offline verifier](../runbooks/offline-release-verification.md) implements
-  signature and bundle-integrity checks only; host and install checks are pending.
+  signature and bundle-integrity checks. The [read-only host preflight](../runbooks/provisioning-preflight.md)
+  adds Ubuntu/architecture checks, staging free space and Debian archive
+  identity checks; dependency solving, package installation and rollback
+  remain pending.
 - **Runtime identities:** Core owns its SQLite database and socket in a
   private runtime directory. A dedicated viewer owns the Xorg graphical
   session and launches Electron as a user service; mpv runs under the same

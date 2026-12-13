@@ -1,0 +1,11 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rootDir": "tools/release",
+    "outDir": "dist/release",
+    "noEmit": false
+  },
+  "include": ["tools/release/preflight.mts"]
+}

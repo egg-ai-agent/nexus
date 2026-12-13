@@ -79,7 +79,7 @@ async function verifyArtifact(root: string, entry: z.output<typeof artifact>) {
   }
 }
 
-export async function verifyReleaseBundle(bundle: string, trustedPublicKey: string) {
+export async function inspectReleaseBundle(bundle: string, trustedPublicKey: string) {
   const root = await realpath(bundle);
   const keyPath = await realpath(trustedPublicKey);
   const keyRelative = relative(root, keyPath);
@@ -107,7 +107,7 @@ export async function verifyReleaseBundle(bundle: string, trustedPublicKey: stri
   }
   const parsed = manifestSchema.safeParse(decoded);
   if (!parsed.success) throw new VerificationError('Signed manifest has an invalid schema, target, or artifact list');
-  const { version, target, artifacts } = parsed.data;
+  const { artifacts } = parsed.data;
   const expected = new Set([manifestName, signatureName, ...artifacts.map(file => file.name)]);
   for await (const entry of await opendir(root)) {
     if (!expected.delete(entry.name) || !entry.isFile()) {
@@ -118,6 +118,11 @@ export async function verifyReleaseBundle(bundle: string, trustedPublicKey: stri
     throw new VerificationError('Bundle contents do not match the signed manifest');
   }
   for (const entry of artifacts) await verifyArtifact(root, entry);
+  return { root, manifest: parsed.data, metadataBytes: bytes.length + signature.length };
+}
+
+export async function verifyReleaseBundle(bundle: string, trustedPublicKey: string) {
+  const { manifest: { version, target, artifacts } } = await inspectReleaseBundle(bundle, trustedPublicKey);
   return { version, target, verifiedArtifacts: artifacts.length };
 }
 

@@ -33,6 +33,7 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0025](0025-desktop-supervisor-lifecycle.md) | Proposed | Bounded desktop supervisor lifecycle |
 | [0026](0026-graphical-viewer-user-unit.md) | Proposed | Graphical viewer user unit for rehearsal |
 | [0027](0027-offline-release-manifest-authoring.md) | Proposed | Offline release manifest authoring |
+| [0028](0028-amd64-viewer-package.md) | Proposed | Unsigned amd64 viewer package rehearsal |
 
 
 Use [template](TEMPLATE.md) for new decisions.

@@ -26,6 +26,10 @@ authorization to install on the target.
   installation, activation, and rollback remain pending.
   [Manifest authoring](../runbooks/author-release-manifest.md) prepares exact
   bytes for a separate offline signer; the command never receives a private key.
+  The [unsigned viewer package rehearsal](../runbooks/build-viewer-package.md)
+  puts the existing same-user runtime under `/opt/nexus/viewer` and tests it
+  from a scratch extraction. This is not an offline dependency bundle or
+  the production split-account service package.
 - **Runtime identities:** Core owns its SQLite database and socket in a
   private runtime directory. A dedicated viewer owns the Xorg graphical
   session and launches Electron as a user service; mpv runs under the same

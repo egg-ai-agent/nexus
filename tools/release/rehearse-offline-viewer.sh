@@ -4,8 +4,8 @@ set -Eeuo pipefail
 phase='host inputs'
 trap 'printf "::error title=Offline viewer rehearsal::%s failed (line %s, exit %s).\n" "$phase" "$LINENO" "$?" >&2' ERR
 
-if [[ $# != 2 || ! -f "$1" || -L "$1" || ! -d "$2" || -L "$2" ]]; then
-  echo 'Usage: rehearse-offline-viewer.sh <locally built viewer .deb> <existing private output directory>' >&2
+if [[ $# -lt 2 || $# -gt 3 || ! -f "$1" || -L "$1" || ! -d "$2" || -L "$2" ]]; then
+  echo 'Usage: rehearse-offline-viewer.sh <viewer .deb> <private output directory> [newer viewer .deb]' >&2
   exit 1
 fi
 if [[ $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
@@ -28,6 +28,12 @@ scratch=$(mktemp -d "$output/.viewer-offline.XXXXXX")
 trap 'rm -rf -- "$scratch"' EXIT
 mkdir "$scratch/downloads"
 install -m 0644 -- "$archive" "$scratch/seed.deb"
+rollback_args=()
+if [[ $# == 3 ]]; then
+  [[ -f "$3" && ! -L "$3" ]]
+  install -m 0644 -- "$3" "$scratch/candidate.deb"
+  rollback_args=(--mount "type=bind,src=$scratch/candidate.deb,dst=/candidate.deb,readonly")
+fi
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 
 image=docker.io/library/ubuntu:24.04
@@ -72,8 +78,9 @@ phase='network-disabled verification container'
 docker run --rm --pull=never --platform linux/amd64 --network none --interactive \
   --mount "type=bind,src=$scratch/artifacts,dst=/archives,readonly" \
   --mount "type=bind,src=$scratch/base-status.sha256,dst=/base-status.sha256,readonly" \
+  "${rollback_args[@]}" \
   --env "NEXUS_NODE_VERSION=$(cat .nvmrc)" "$base" bash -se <<'OFFLINE'
-set -E
+set -E -o pipefail
 phase='baseline package status'
 trap 'printf "::error title=Ubuntu offline install::%s failed (line %s, exit %s).\n" "$phase" "$LINENO" "$?" >&2' ERR
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
@@ -136,10 +143,72 @@ sha256sum /var/lib/dpkg/status > /tmp/installed-status.sha256
 if grep -E '^(Inst|Conf|Remv|Purg) ' /tmp/reapply-plan; then exit 1; fi
 run_apt --assume-yes install /archives/*.deb
 sha256sum --check /tmp/installed-status.sha256
+
+if [[ -f /candidate.deb ]]; then
+  phase='rollback input and initial checkpoint'
+  original=/archives/nexus-local-viewer.deb
+  previous=$(dpkg-deb --field "$original" Version)
+  candidate=$(dpkg-deb --field /candidate.deb Version)
+  test "$(dpkg-deb --field /candidate.deb Package)" = nexus-local-viewer
+  test "$(dpkg-deb --field /candidate.deb Architecture)" = amd64
+  test "$(dpkg-deb --field /candidate.deb Depends)" = "$(dpkg-deb --field "$original" Depends)"
+  dpkg --compare-versions "$candidate" gt "$previous"
+
+  # Use the packaged Core and snapshot tool, with state outside the package.
+  state=$(mktemp -d)
+  live="$state/playback.sqlite"
+  checkpoint="$state/checkpoint.sqlite"
+  recovered="$state/recovered.sqlite"
+  progress() {
+    "$runtime/bin/node" --input-type=module -e '
+      import assert from "node:assert/strict";
+      import { openProgressStore } from "/opt/nexus/viewer/dist/native-smoke/services/core/src/persistence/progress.js";
+      const [path, operation, expected] = process.argv.slice(1);
+      const store = openProgressStore(path);
+      try {
+        if (operation === "save") {
+          store.registerMedia({ mediaId: "rollback-fixture", durationMs: 12000 });
+          store.saveProgress({ mediaId: "rollback-fixture", positionMs: Number(expected) });
+        }
+        assert.equal(store.readProgress("rollback-fixture")?.positionMs, Number(expected));
+      } finally {
+        store.close();
+      }
+    ' "$@"
+  }
+  snapshot="$runtime/dist/native-smoke/tools/state-snapshot.mjs"
+  installed_viewer() { dpkg-query --show --showformat='${Version}' nexus-local-viewer; }
+  dependencies() {
+    dpkg-query --show --showformat='${Package}\t${Architecture}\t${Version}\t${Status}\n' |
+      awk -F '\t' '$1 != "nexus-local-viewer"' | sort
+  }
+  progress "$live" save 3000
+  "$runtime/bin/node" "$snapshot" "$live" "$checkpoint"
+  dependencies > "$state/dependencies.before"
+
+  phase='viewer upgrade without dependency changes'
+  run_apt --assume-yes install /candidate.deb
+  test "$(installed_viewer)" = "$candidate"
+  dependencies > "$state/dependencies.after"
+  cmp "$state/dependencies.before" "$state/dependencies.after"
+  progress "$live" read 3000
+  progress "$live" save 7000
+
+  phase='explicit viewer downgrade and SQLite recovery'
+  run_apt --assume-yes --allow-downgrades install "$original"
+  run_apt check
+  test "$(installed_viewer)" = "$previous"
+  dependencies > "$state/dependencies.after"
+  cmp "$state/dependencies.before" "$state/dependencies.after"
+  "$runtime/bin/node" "$snapshot" "$checkpoint" "$recovered"
+  progress "$recovered" read 3000
+  progress "$live" read 7000
+  echo 'Viewer upgrade, explicit downgrade and fresh-path SQLite recovery passed.'
+fi
 OFFLINE
 
 phase='publish rehearsal evidence'
-rm -rf -- "$scratch/downloads" "$scratch/seed.deb" "$scratch/inventory.log"
+rm -rf -- "$scratch/downloads" "$scratch/seed.deb" "$scratch/candidate.deb" "$scratch/inventory.log"
 mv --no-clobber --no-target-directory -- "$scratch" "$destination"
 test ! -e "$scratch"
 echo 'Offline install and no-change reapply passed on the recorded Ubuntu base.'

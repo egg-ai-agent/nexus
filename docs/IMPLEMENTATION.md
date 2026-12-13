@@ -173,7 +173,10 @@ Install/backup, recovery login, update/rollback, VPN setup and leak verification
   passed in [run #33](https://github.com/egg-ai-agent/nexus/actions/runs/49135260480/job/151147434385):
   the unsigned viewer alone was rejected, the complete archive set installed
   on a clean network-disabled Ubuntu 24.04 amd64 container, and reapply left
-  dpkg status unchanged (INST-01, UPD-01). Local verification passed 91 unit
+  dpkg status unchanged (INST-01, UPD-01). The
+  [packaged rollback rehearsal](adr/0030-packaged-viewer-rollback-rehearsal.md)
+  extends that check through viewer upgrade, explicit downgrade and
+  recovery of playback progress to a separate database. Local verification passed 91 unit
   and integration tests (4 Linux-only skipped), 6 browser journeys, lint,
   typecheck, both builds, and both Electron smoke checks. This does not
   validate an installed graphical VM or physical hardware. Next, rehearse

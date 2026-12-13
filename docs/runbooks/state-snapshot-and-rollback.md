@@ -39,7 +39,11 @@ candidate, reinstalls the prior version, then prepares a fresh database
 using the pre-update checkpoint. It verifies the restored package version,
 payload and playback position without writing the host package database.
 
-This is not a production installer or health supervisor. Real maintainer
+The [offline viewer rehearsal](rehearse-offline-viewer.md#rehearse-the-offline-viewer-install-on-a-clean-ubuntu-container)
+also upgrades and downgrades the actual viewer package on a clean Ubuntu
+container and checks fresh-path recovery using the packaged Core.
+
+Neither check is a production installer or health supervisor. Real maintainer
 scripts, service transitions, offline dependencies in the installed base,
 interrupted update/power-loss recovery and human recovery still need a
 disposable amd64 VM and target rehearsal. See

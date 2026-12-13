@@ -21,6 +21,15 @@ installed version against its archive, runs `mpv --version`, checks linked
 libraries and the bundled Node version, then verifies reapply leaves package
 state unchanged. No graphical session or appliance service is started.
 
+To rehearse rollback, build a second viewer archive with a higher Debian
+version from the same source and pass it as the third argument. The rehearsal
+keeps that candidate outside the release inventory. It writes and snapshots a
+playback position using the installed Core, upgrades, writes a new position,
+and reinstalls the exact prior version. It checks that dependency versions are
+unchanged and recovers the old position to a fresh path without overwriting
+the live database. CI runs this variant. See
+[ADR-0030](../adr/0030-packaged-viewer-rollback-rehearsal.md).
+
 On success the command publishes `viewer-offline-rehearsal/` inside the
 specified private directory. `artifacts/` contains only the `.deb` files and
 `dependency-lock.json`. The image digest and hashes of the initial dpkg status

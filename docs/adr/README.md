@@ -35,6 +35,7 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0027](0027-offline-release-manifest-authoring.md) | Proposed | Offline release manifest authoring |
 | [0028](0028-amd64-viewer-package.md) | Proposed | Unsigned amd64 viewer package rehearsal |
 | [0029](0029-offline-viewer-dependency-rehearsal.md) | Proposed | Offline viewer dependency closure rehearsal |
+| [0030](0030-packaged-viewer-rollback-rehearsal.md) | Proposed | Offline rollback with real viewer packages |
 
 
 Use [template](TEMPLATE.md) for new decisions.

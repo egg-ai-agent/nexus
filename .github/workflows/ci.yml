@@ -60,13 +60,17 @@ jobs:
           sudo chmod 4755 "$sandbox"
           smoke="$PWD/tools/verify-local-desktop.mjs"
           (cd "$package_dir" && xvfb-run -a node "$smoke" "$runtime")
-          bash tools/release/rehearse-offline-viewer.sh "$archive" "$package_dir"
+          mkdir "$package_dir/candidate"
+          npm run build:viewer-deb -- "$package_dir/candidate" 0.1.0-ci2 "$epoch"
+          bash tools/release/rehearse-offline-viewer.sh "$archive" "$package_dir" \
+            "$package_dir/candidate/nexus-local-viewer_0.1.0-ci2_amd64.deb"
           rehearsal="$package_dir/viewer-offline-rehearsal"
           packages=$(node -p 'Object.keys(require(process.argv[1]).archives).length' "$rehearsal/artifacts/dependency-lock.json")
           {
             echo '### Offline viewer package rehearsal'
             printf 'Base: `%s`\n\n' "$(cat "$rehearsal/base-image.txt")"
             printf '%s exact package versions installed with no networking. Incomplete bundle rejected; reapply left package state unchanged.\n' "$packages"
+            echo 'Viewer upgrade, explicit downgrade, and recovery to a new SQLite path passed.'
           } >> "$GITHUB_STEP_SUMMARY"
 
   viewer-lifecycle:

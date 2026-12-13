@@ -17,6 +17,7 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0009](0009-admin-security.md) | Proposed | Local-first management security |
 | [0010](0010-updates-recovery.md) | Proposed | Verified updates and rollback |
 | [0011](0011-mock-tv-boundary.md) | Proposed | Phase 1 mock boundary and tooling |
+| [0012](0012-core-progress-storage.md) | Proposed | Core SQLite progress spike |
 
 
 Use [template](TEMPLATE.md) for new decisions.

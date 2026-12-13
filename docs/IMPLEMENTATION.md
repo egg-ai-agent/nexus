@@ -18,6 +18,20 @@ Each phase is a small reviewable pull request or series. Record actual commands,
 
 Phase 0/1: monorepo scaffold, shared schema, original mock library, TV routes, keyboard focus tests, mock player and VPN state, desktop security configuration, README with dev commands, CI workflow for lint/typecheck/test/build. Keep mocked status clearly marked in development; production cannot render verified state from mock. No root commands, real credentials or disk modification on Mac. Do not invent completed hardware test reports.
 
+## Phase 2 checkpoint — Core persistence spike
+
+[ADR-0012](adr/0012-core-progress-storage.md) proposes the Node SQLite binding
+and a Core-owned progress store for PLAY-02 and BOOT-02. On macOS ARM64 with
+Node 24.24.0, lint and typecheck passed, and `npm test` passed 15 tests,
+including 6 SQLite cases (restart, completion, validation, database identity,
+forward-version rejection and migration rollback). The TV build, 5 browser
+journeys and Electron sandbox check also passed; the demo remains unchanged.
+
+This store is not wired to the TV or exposed on a socket. Next: resolve
+playback session ownership and stale-write semantics, then validate native mpv
+focus handoff, seek, resume, and codec diagnostics on the target using an
+original 1080p fixture. Target hardware and the Phase 2 exit gate are open.
+
 ## Required runbooks before v1
 
 Install/backup, recovery login, update/rollback, VPN setup and leak verification, remote pairing and input diagnostics, storage cleanup, codec troubleshooting, admin reset and credential rotation. Include actual tested commands, architecture and OS version, expected output and failure handling.

@@ -32,6 +32,10 @@ ip link set outer netns underlay
 ip link set remote netns peer
 ip -n underlay addr add 198.18.0.1/30 dev outer
 ip -n peer addr add 198.18.0.2/30 dev remote
+# The fixture's outer transport is IPv4-only; IPv6 attempts originate in
+# the worker rather than from automatic IPv6 discovery on the lab cable.
+ip netns exec underlay sysctl -qw net.ipv6.conf.outer.disable_ipv6=1
+ip netns exec peer sysctl -qw net.ipv6.conf.remote.disable_ipv6=1
 ip -n underlay link set outer up
 ip -n peer link set remote up
 
@@ -89,6 +93,14 @@ must_fail_ping() {
 }
 
 # Loss of the tunnel peer must not cause use of the clear underlay.
+ip netns exec peer nft -f - <<'NFT'
+table inet silent_peer {
+  chain input {
+    type filter hook input priority filter; policy accept;
+    iifname "remote" udp dport 51902 drop
+  }
+}
+NFT
 ip -n peer link delete wg0
 must_fail_ping 10.119.0.2
 must_fail_ping 198.18.0.2
@@ -118,5 +130,9 @@ tunnel='udp and ((src host 198.18.0.1 and src port 51901 and dst host 198.18.0.2
 tcpdump -nn -r "$scratch/underlay.pcap" "$tunnel" > "$scratch/expected"
 tcpdump -nn -r "$scratch/underlay.pcap" "not ($tunnel)" > "$scratch/unexpected"
 test -s "$scratch/expected"
-test ! -s "$scratch/unexpected"
+if [[ -s "$scratch/unexpected" ]]; then
+  echo 'Unexpected IP frames on the synthetic underlay:'
+  head -n 5 "$scratch/unexpected"
+  exit 1
+fi
 printf 'Isolated underlay capture saw %s WireGuard packets and no unexpected IP packets.\n' "$(wc -l < "$scratch/expected")"

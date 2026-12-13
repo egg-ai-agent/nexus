@@ -50,6 +50,8 @@ def wait_for(marker: str, guest: subprocess.Popen[bytes], timeout: int = 35) -> 
             output = log_path.read_text(errors="replace")
             if marker in output:
                 return output
+            if any(value in output for value in ("NEXUS FIXTURE DRIVER FAILED", "NEXUS FAILED CLOSED", "Kernel panic - not syncing")):
+                raise RuntimeError(f"Guest failed before {marker}")
         time.sleep(0.2)
     raise RuntimeError(f"Guest did not reach {marker}")
 

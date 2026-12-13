@@ -33,7 +33,14 @@ for driver in "${drivers[@]}"; do
   dependencies=$(modprobe --set-version "$release" --show-depends "$driver")
   while read -r operation module _; do
     if [[ $operation == insmod ]]; then
-      install -D -m 0644 "$module" "$tree/lib/modules/$release/${module#*/modules/$release/}"
+      destination="$tree/lib/modules/$release/${module#*/modules/$release/}"
+      case "$module" in
+        *.zst)
+          mkdir -p "${destination%/*}"
+          zstd -q -d -f "$module" -o "${destination%.zst}"
+          ;;
+        *) install -D -m 0644 "$module" "$destination" ;;
+      esac
     fi
   done <<< "$dependencies"
 done

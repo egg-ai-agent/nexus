@@ -32,6 +32,8 @@ const quote = value => "'" + value.replaceAll("'", "'\\''") + "'";
 let linked = false;
 let environmentSet = false;
 let checkpoint = 'user manager availability';
+let lastWindowProbe = { mapped: 0, owned: 0, matchingTitle: 0 };
+let inputErrors = 0;
 
 async function xdotool(...args) {
   return (await exec('/usr/bin/xdotool', args, {
@@ -40,13 +42,41 @@ async function xdotool(...args) {
   })).stdout.trim();
 }
 
-async function windowInService() {
-  const windows = await xdotool('search', '--onlyvisible', '--name', '^Nexus TV').catch(() => '');
-  for (const window of windows.split('\n').filter(id => /^\d+$/.test(id))) {
+async function visibleViewerWindow() {
+  const windows = (await xdotool('search', '--onlyvisible', '--name', '.').catch(() => ''))
+    .split('\n').filter(id => /^\d+$/.test(id));
+  lastWindowProbe = { mapped: windows.length, owned: 0, matchingTitle: 0 };
+  const candidates = [];
+  for (const window of windows) {
+    const title = await xdotool('getwindowname', window).catch(() => '');
     const pid = await xdotool('getwindowpid', window).catch(() => '');
     const cgroup = /^\d+$/.test(pid) ? await readFile(`/proc/${pid}/cgroup`, 'utf8').catch(() => '') : '';
-    if (cgroup.split('\n').some(line => line.endsWith('/' + service))) return { window, pid };
+    const ownsWindow = cgroup.split('\n').some(line => line.endsWith('/' + service));
+    if (ownsWindow) lastWindowProbe.owned++;
+    if (title.startsWith('Nexus TV')) lastWindowProbe.matchingTitle++;
+    if (ownsWindow || title.startsWith('Nexus TV')) candidates.push({ window, pid, ownsWindow });
   }
+  // A fresh, private Xvfb has no desktop clients. Accept the single Nexus window
+  // if X11 or procfs cannot identify its owner; still prefer the unit's own client.
+  const owned = candidates.filter(candidate => candidate.ownsWindow);
+  if (owned.length === 1) return owned[0];
+  if (owned.length === 0 && candidates.length === 1 && await inspect('MainPID') !== '0') return candidates[0];
+}
+
+async function windowDiagnostics() {
+  const detail = await systemctl('show', service,
+    '--property=ActiveState,SubState,Result,ConditionResult,MainPID,NRestarts,ExecMainCode,ExecMainStatus').catch(() => '');
+  const journal = (await exec('/usr/bin/journalctl', ['--user', '--unit=' + service, '-n', '30', '-o', 'cat', '--no-pager'], {
+    encoding: 'utf8', timeout: 4000, maxBuffer: 16384,
+    env: { PATH: '/usr/bin:/bin', LC_ALL: 'C', XDG_RUNTIME_DIR: runtime },
+  }).catch(() => ({ stdout: '' }))).stdout;
+  // Emit classifications only, never the manager's environment, the X11 cookie, or a raw journal.
+  const hints = [];
+  if (/authorization required|MIT-MAGIC-COOKIE|missing X server|could not connect to display/i.test(journal)) hints.push('X11 display or authorization');
+  if (/sandbox|failed to move to new namespace/i.test(journal)) hints.push('Chromium sandbox');
+  if (/failed at step EXEC|failed to locate executable/i.test(journal)) hints.push('ExecStart path or permissions');
+  if (/local library failed to start|local TV could not start/i.test(journal)) hints.push('viewer or bootstrap');
+  console.error(`::notice::${detail.replaceAll('\n', '; ')}; X11 mapped=${lastWindowProbe.mapped}, owned=${lastWindowProbe.owned}, matchingTitle=${lastWindowProbe.matchingTitle}; inputErrors=${inputErrors}; hints=${hints.join(', ') || 'none'}`);
 }
 
 async function play(window, index) {
@@ -54,7 +84,12 @@ async function play(window, index) {
     const starts = (await readFile(trace, 'utf8')).trim().split('\n');
     const start = starts[index]?.match(/^(\d+) ([\d.]+)$/);
     if (start) return { player: start[1], offsetMs: Math.round(Number(start[2]) * 1000) };
-    await xdotool('windowfocus', window, 'key', 'Return');
+    try {
+      await xdotool('windowfocus', '--sync', window);
+      await xdotool('key', 'Return');
+    } catch {
+      inputErrors++;
+    }
   });
 }
 
@@ -102,9 +137,13 @@ try {
   environmentSet = true;
   await systemctl('set-environment', `DISPLAY=${DISPLAY}`, `XAUTHORITY=${XAUTHORITY}`);
 
-  checkpoint = 'window startup and keyboard playback';
+  checkpoint = 'X11 display availability';
+  if (await visibleViewerWindow()) throw new Error('The rehearsal display already has a viewer window');
+  await xdotool('getmouselocation');
+  checkpoint = 'first viewer window startup';
   await systemctl('start', target);
-  const first = await waitFor('visible first viewer window', windowInService);
+  const first = await waitFor('visible first viewer window', visibleViewerWindow);
+  checkpoint = 'first window keyboard playback';
   const { player, offsetMs } = await play(first.window, 0);
   if (offsetMs !== 0) throw new Error('Fresh playback unexpectedly resumed');
   await delay(500);
@@ -113,7 +152,7 @@ try {
   checkpoint = 'session stop and final checkpoint';
   await systemctl('stop', target);
   await waitFor('inactive service and closed viewer window', async () =>
-    await inspect('MainPID') === '0' && !await windowInService());
+    await inspect('MainPID') === '0' && !await visibleViewerWindow());
   if (await inspect('Result') !== 'success') throw new Error('The viewer unit did not stop cleanly');
   await waitFor('reaped playback child', async () => !await readFile(`/proc/${player}/stat`, 'utf8').catch(() => ''));
   const saved = position();
@@ -121,13 +160,14 @@ try {
 
   checkpoint = 'automatic viewer recovery after a supervisor crash';
   await systemctl('start', target);
-  const beforeCrash = await waitFor('visible restarted viewer window', windowInService);
+  const beforeCrash = await waitFor('visible restarted viewer window', visibleViewerWindow);
   const supervisorPid = await inspect('MainPID');
   await systemctl('kill', '--kill-whom=main', '--signal=SIGKILL', service);
   const recovered = await waitFor('new viewer instance after supervisor termination', async () => {
     const currentPid = await inspect('MainPID');
-    const visible = await windowInService();
-    if (currentPid !== '0' && currentPid !== supervisorPid && visible && visible.pid !== beforeCrash.pid) return visible;
+    const visible = await visibleViewerWindow();
+    if (currentPid !== '0' && currentPid !== supervisorPid && visible
+      && (visible.pid ? visible.pid !== beforeCrash.pid : visible.window !== beforeCrash.window)) return visible;
   }, 35_000);
   if (await inspect('NRestarts') !== '1') throw new Error('The viewer did not recover via one automatic restart');
 
@@ -138,8 +178,7 @@ try {
   console.log('Packaged viewer: Xvfb window, keyboard playback, final SQLite checkpoint, crash restart and exact resume passed.');
 } catch (error) {
   console.error(`::error::Packaged graphical viewer rehearsal failed during ${checkpoint}`);
-  const detail = await systemctl('show', service, '--property=ActiveState,SubState,Result,MainPID,NRestarts').catch(() => '');
-  if (detail) console.error(detail);
+  await windowDiagnostics();
   throw error;
 } finally {
   if (linked) {

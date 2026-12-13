@@ -46,13 +46,16 @@ def command(stream: BinaryIO, execute: str, arguments: dict[str, str]) -> None:
             return
 
 
-def wait_for(marker: str, guest: subprocess.Popen[bytes], timeout: int = 35) -> str:
+def wait_for(
+    marker: str, guest: subprocess.Popen[bytes], timeout: int = 35, *, pattern: re.Pattern[str] | None = None,
+) -> str:
     deadline = time.monotonic() + timeout
     log_path = Path("serial.log")
     while time.monotonic() < deadline and guest.poll() is None:
         if log_path.exists():
             output = log_path.read_text(errors="replace")
-            if marker in output:
+            matched = marker in output if pattern is None else pattern.search(output) is not None
+            if matched:
                 return output
             if any(value in output for value in ("NEXUS FIXTURE DRIVER FAILED", "NEXUS FAILED CLOSED", "Kernel panic - not syncing")):
                 raise RuntimeError(f"Guest failed before {marker}")
@@ -93,7 +96,10 @@ def rehearse(kernel: str, *, preinserted: bool, provision: bool = False, tampere
     guest = subprocess.Popen(options, stdin=subprocess.DEVNULL)
     try:
         if tampered:
-            output = wait_for("Security Violation", guest, timeout=35)
+            # OVMF reports the EFI error on the ESP boot entry itself; a
+            # timeout, no bootable device, or an unrelated error is not proof.
+            denial = re.compile(r"BdsDxe: failed to load Boot[^\r\n]*?/Pci\(0x6,0x0\): (?:Access Denied|Security Violation)")
+            output = wait_for("firmware rejection of the tampered ESP", guest, pattern=denial)
             if any(marker in output for marker in ("NEXUS UEFI FIXTURE", ENFORCED, UNLOCKED, ROOT_READY)):
                 raise RuntimeError("The tampered UKI reached guest code")
             print("UEFI rejected a UKI with a modified signed command line despite a valid USB key.")

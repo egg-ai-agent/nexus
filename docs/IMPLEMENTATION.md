@@ -153,7 +153,10 @@ Install/backup, recovery login, update/rollback, VPN setup and leak verification
   adds readiness acknowledgement and bounded grace for the final checkpoint
   before process termination. Local verification then passed 75 tests,
   6 browser journeys, builds, lint, typecheck and both Electron checks.
-  Next, rehearse production install/reapply and
+  The [graphical viewer service renderer](runbooks/graphical-viewer-vm.md)
+  provides a same-user unit for VM rehearsal; it does not enable the unit
+  or verify graphical-session lifecycle. Next, rehearse activation,
+  production install/reapply and
   service recovery in an amd64 VM;
   design provider contracts with synthetic inputs; design namespace negative
   tests and packet-capture evidence using synthetic traffic only. Keep physical

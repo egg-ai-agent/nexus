@@ -40,7 +40,10 @@ authorization to install on the target.
   indefinitely. Use bounded restart limits and persistent service logs with
   redaction and storage limits. The [local supervisor handshake](../adr/0025-desktop-supervisor-lifecycle.md)
   now supports readiness and bounded graceful stop. The future service unit
-  must signal the supervisor before terminating its children.
+  must signal the supervisor before terminating its children. The
+  [graphical viewer rehearsal](../runbooks/graphical-viewer-vm.md) renders a
+  same-user unit with that policy for disposable VM testing; the production
+  cross-account service and real session activation are still pending.
 - **Recovery and rollback:** Keep the prior verified release; checkpoint and
   back up the DB using a consistent SQLite copy before migrating. Test fresh
   installs, reapply, interrupted apply, invalid signatures, dependency gaps,

@@ -26,7 +26,8 @@
     "preflight:release": "tsc -p tsconfig.release.json && node dist/release/preflight.mjs",
     "plan:release": "tsc -p tsconfig.release.json && node dist/release/plan.mjs",
     "stage:release": "tsc -p tsconfig.release.json && node dist/release/stage.mjs",
-    "snapshot:state": "tsc -p tsconfig.native-smoke.json && node dist/native-smoke/tools/state-snapshot.mjs"
+    "snapshot:state": "tsc -p tsconfig.native-smoke.json && node dist/native-smoke/tools/state-snapshot.mjs",
+    "render:viewer-unit": "node tools/provision/viewer-unit.mts"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

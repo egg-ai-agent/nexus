@@ -170,11 +170,13 @@ Install/backup, recovery login, update/rollback, VPN setup and leak verification
   builds and both Electron smoke checks. [Run #28](https://github.com/egg-ai-agent/nexus/actions/runs/49132834225)
   passed the archive comparison, extracted Electron smoke, and the separate
   real-mpv and viewer-lifecycle jobs. The [offline dependency rehearsal](runbooks/rehearse-offline-viewer.md)
-  now assembles the unsigned package set and tests real install and
-  no-change reapply in a clean container with networking disabled. Local
-  verification passed 90 unit and integration tests (4 Linux-only skipped),
-  6 browser journeys, lint, typecheck, both builds, and both Electron smoke
-  checks. The container does not validate a graphical VM. Next, rehearse
+  passed in [run #33](https://github.com/egg-ai-agent/nexus/actions/runs/49135260480/job/151147434385):
+  the unsigned viewer alone was rejected, the complete archive set installed
+  on a clean network-disabled Ubuntu 24.04 amd64 container, and reapply left
+  dpkg status unchanged (INST-01, UPD-01). Local verification passed 91 unit
+  and integration tests (4 Linux-only skipped), 6 browser journeys, lint,
+  typecheck, both builds, and both Electron smoke checks. This does not
+  validate an installed graphical VM or physical hardware. Next, rehearse
   real session activation, install/reapply and service recovery in an amd64 VM;
   design provider contracts with synthetic inputs; design namespace negative
   tests and packet-capture evidence using synthetic traffic only. Keep physical

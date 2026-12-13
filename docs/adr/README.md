@@ -28,6 +28,7 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0020](0020-offline-release-verifier.md) | Proposed | Read-only offline release bundle verification |
 | [0021](0021-readonly-provisioning-preflight.md) | Proposed | Read-only provisioning host and archive preflight |
 | [0022](0022-offline-apt-simulation.md) | Proposed | Offline APT dependency simulation |
+| [0023](0023-verified-release-staging.md) | Proposed | Verified release staging |
 
 
 Use [template](TEMPLATE.md) for new decisions.

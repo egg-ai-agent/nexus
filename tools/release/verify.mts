@@ -118,7 +118,16 @@ export async function inspectReleaseBundle(bundle: string, trustedPublicKey: str
     throw new VerificationError('Bundle contents do not match the signed manifest');
   }
   for (const entry of artifacts) await verifyArtifact(root, entry);
-  return { root, manifest: parsed.data, metadataBytes: bytes.length + signature.length };
+  return {
+    root,
+    manifest: parsed.data,
+    manifestDigest: createHash('sha256').update(bytes).digest('hex'),
+    metadataBytes: bytes.length + signature.length,
+    metadataFiles: [
+      { name: manifestName, bytes: bytes.length },
+      { name: signatureName, bytes: signature.length },
+    ],
+  };
 }
 
 export async function verifyReleaseBundle(bundle: string, trustedPublicKey: string) {

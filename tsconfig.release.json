@@ -7,5 +7,5 @@
     "outDir": "dist/release",
     "noEmit": false
   },
-  "include": ["tools/release/preflight.mts", "tools/release/plan.mts"]
+  "include": ["tools/release/preflight.mts", "tools/release/plan.mts", "tools/release/stage.mts"]
 }

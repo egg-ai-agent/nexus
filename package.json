@@ -24,7 +24,8 @@
     "verify:local-desktop": "tsc -p tsconfig.native-smoke.json && node tools/verify-local-desktop.mjs",
     "verify:release": "node tools/release/verify.mts",
     "preflight:release": "tsc -p tsconfig.release.json && node dist/release/preflight.mjs",
-    "plan:release": "tsc -p tsconfig.release.json && node dist/release/plan.mjs"
+    "plan:release": "tsc -p tsconfig.release.json && node dist/release/plan.mjs",
+    "stage:release": "tsc -p tsconfig.release.json && node dist/release/stage.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

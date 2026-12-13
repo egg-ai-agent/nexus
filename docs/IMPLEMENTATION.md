@@ -105,3 +105,20 @@ Install/backup, recovery login, update/rollback, VPN setup and leak verification
 - [ ] Offline, disk-full, crash, update and rollback tested.
 - [ ] Dependency licences, SBOM, signed manifest and release checksums reviewed.
 - [ ] README and runbooks usable from clean Mac and target PC.
+
+## Target-independent work and evidence
+
+- [GitHub Actions run #8, native-playback](https://github.com/egg-ai-agent/nexus/actions/runs/49123080978/job/151108587465)
+  succeeded for `ab33ca0` on Ubuntu CI. The public job view confirms the
+  job result; step logs and timing values require sign-in. The workflow
+  checks H.264/1080p, seek, advancement and resume using real mpv under
+  Xvfb with null audio. It does **not** verify the physical PC, VA-API, audible
+  sound, subtitle rendering or real window focus (PLAY-01/04, UI-01).
+- [Live USB discovery](runbooks/live-usb-discovery.md) is ready for the owner
+  and remains unrun. [Phase 3 design](design/phase-3-appliance.md) covers
+  identities, setup ordering, rollback and VM acceptance.
+- Independent work: develop signed artifact/manifest checks, offline package
+  and idempotent provisioning tests in an amd64 VM, and backup/restore tests;
+  design provider contracts with synthetic inputs; design namespace negative
+  tests and packet-capture evidence using synthetic traffic only. Keep physical
+  boot/delete confirmation, GPU/audio/remote, and fail-closed acceptance open.

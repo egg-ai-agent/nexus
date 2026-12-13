@@ -22,6 +22,9 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0014](0014-private-player-bridge.md) | Proposed | Private Core-to-player bridge |
 | [0015](0015-native-mpv-transport.md) | Proposed | Main-owned native mpv transport |
 | [0016](0016-desktop-playback-lifecycle.md) | Proposed | Desktop playback lifecycle |
+| [0017](0017-content-provider-boundary.md) | Proposed | Authorized content provider boundary |
+| [0018](0018-provider-independent-wireguard-import.md) | Proposed | Provider-independent WireGuard import |
+| [0019](0019-local-library-desktop-mode.md) | Proposed | Opt-in approved local library desktop mode |
 
 
 Use [template](TEMPLATE.md) for new decisions.

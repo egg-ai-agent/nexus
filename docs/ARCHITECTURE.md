@@ -169,3 +169,11 @@ Open: actual TV/HDMI mode, remote receiver/protocol, network and SSD health, dis
 
 For the Phase 1-only mock boundary, see [ADR-0011](adr/0011-mock-tv-boundary.md).
 The [Phase 0–1 review](PHASE-0-1.md) tracks unresolved architecture and hardware questions.
+
+### Planned appliance extensions
+
+See [Phase 3 appliance provisioning](design/phase-3-appliance.md),
+[ADR-0017](adr/0017-content-provider-boundary.md) for the separation of
+authorized content discovery, import and transfer, and [ADR-0018](adr/0018-provider-independent-wireguard-import.md)
+for vendor-neutral profile import. These are proposed boundaries, not enabled
+features or evidence that the Phase 4 isolation gate passed.

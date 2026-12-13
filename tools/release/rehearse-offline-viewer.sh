@@ -81,8 +81,24 @@ sha256sum --check /base-status.sha256
 mkdir /tmp/no-sources
 printf '#!/bin/sh\nexit 101\n' > /usr/sbin/policy-rc.d
 chmod 0755 /usr/sbin/policy-rc.d
-apt=(apt-get --no-download --no-install-recommends --no-remove
+# Let APT acquire the explicit local files. The fresh container has no
+# package sources or network, independently of APT's acquisition flags.
+apt=(apt-get --no-install-recommends --no-remove
   -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=/tmp/no-sources)
+
+run_apt() {
+  if "${apt[@]}" "$@" > /tmp/apt-operation.log 2>&1; then
+    cat /tmp/apt-operation.log
+  else
+    local result=$?
+    cat /tmp/apt-operation.log
+    awk '/^(E: |dpkg: error)/ && ++errors <= 6 {
+      line = substr($0, 1, 240); gsub(/%/, "%25", line); gsub(/\r/, "%0D", line);
+      print "::error title=Offline APT::" line;
+    }' /tmp/apt-operation.log >&2
+    return "$result"
+  fi
+}
 
 phase='incomplete closure rejection'
 if "${apt[@]}" --simulate install /archives/nexus-local-viewer.deb > /tmp/incomplete-plan 2>&1; then
@@ -91,9 +107,11 @@ if "${apt[@]}" --simulate install /archives/nexus-local-viewer.deb > /tmp/incomp
 fi
 grep -F 'unmet dependencies' /tmp/incomplete-plan
 
+phase='complete closure resolution'
+run_apt --simulate install /archives/*.deb
 phase='offline installation and exact package versions'
-"${apt[@]}" --assume-yes install /archives/*.deb
-"${apt[@]}" check
+run_apt --assume-yes install /archives/*.deb
+run_apt check
 for archive in /archives/*.deb; do
   expected=$(dpkg-deb --show --showformat='${Package}\t${Version}\t${Architecture}\n' "$archive")
   name=${expected%%$'\t'*}
@@ -116,7 +134,7 @@ phase='no-change reapply'
 sha256sum /var/lib/dpkg/status > /tmp/installed-status.sha256
 "${apt[@]}" --simulate install /archives/*.deb > /tmp/reapply-plan
 if grep -E '^(Inst|Conf|Remv|Purg) ' /tmp/reapply-plan; then exit 1; fi
-"${apt[@]}" --assume-yes install /archives/*.deb
+run_apt --assume-yes install /archives/*.deb
 sha256sum --check /tmp/installed-status.sha256
 OFFLINE
 

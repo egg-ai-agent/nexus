@@ -27,7 +27,8 @@ contained 268 archives, more than the previous 256 total-artifact limit.
 Set the common preparation, authoring, and verification ceiling to 320
 artifacts (including lock and SBOM). The 128 KiB manifest and lock read
 limits and per-artifact size and digest verification are unchanged. This
-is a compatible expansion of the version 1 inventory, not a format change.
+does not change the version 1 format or invalidate existing bundles;
+verifiers with the older ceiling must be updated before trying larger bundles.
 
 In a second disposable container with networking disabled and APT sources
 disabled, first require that the viewer alone cannot resolve, then install

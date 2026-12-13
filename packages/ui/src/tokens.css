@@ -1,0 +1,14 @@
+@theme {
+  --color-canvas: #0b1010;
+  --color-panel: #151d1d;
+  --color-ink: #f2f6f4;
+  --color-muted: #b1c0bd;
+  --color-accent: #9dffe0;
+  --color-border: #344340;
+  --font-sans: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+}
+
+:root {
+  --gutter: clamp(1.4rem, 4.2vw, 5.4rem);
+  --radius: 0.75rem;
+}

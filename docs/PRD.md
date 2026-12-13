@@ -114,3 +114,13 @@ Not a new kernel, general-purpose desktop, commercial streaming service, DRM byp
 ## 9. Release acceptance
 
 All P0 requirements pass or are explicitly waived by owner, except VPN fail-closed, credential handling, disk erase protection and privilege isolation which cannot be waived for release. Hardware report records TV modes, GPU decode profiles, SSD capacity/health, networking and remote results. Real authorised fixture playback passes. Recovery and rollback proven, package checksums/signatures verified, backup/restore documented, outstanding P1/P2 tracked. Publish results with commit hash, test environment and known issues.
+
+## 10. Proposed integration scope
+
+Manual magnet and torrent-file imports remain the v1 baseline of LIB-01.
+Authorized Torznab/Prowlarr discovery and cloud providers are optional
+extensions, not prerequisites for local playback or permission to distribute
+a result. See [ADR-0017](adr/0017-content-provider-boundary.md). Provider
+selection does not change VPN-02: NordVPN is a potential WireGuard profile
+source, not a required account and not a substitute for OS isolation
+([ADR-0018](adr/0018-provider-independent-wireguard-import.md)).

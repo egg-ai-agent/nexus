@@ -1,0 +1,117 @@
+import { expect, test } from '@playwright/test';
+
+test('UI-01/04: keyboard shelves, detail return, and deterministic focus', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'The Quiet North' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('button', { name: 'View details' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.locator('[data-focus="watching-the-quiet-north"]')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  const card = page.locator('[data-focus="watching-a-place-in-the-sun"]');
+  await expect(card).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'The Last Observatory' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(card).toBeFocused();
+});
+
+test('UI-02/LIB-02: remote keyboard and an episode with no source', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByRole('button', { name: 'Home', exact: true })).toBeFocused();
+  for (let step = 0; step < 4; step++) await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('button', { name: 'A', exact: true })).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('button', { name: 'B', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByLabel('Search query')).toHaveText('B');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('No matching titles')).toBeVisible();
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.type('storm');
+  const result = page.getByRole('button', { name: /Storm Glass/ });
+  for (let step = 0; step < 6; step++) await page.keyboard.press('ArrowDown');
+  await expect(result).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('No playable source is available')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: /Storm Glass/ })).toBeFocused();
+});
+
+test('UI-03/PLAY-01/02: offline local playback, pause, seek, exit and resume', async ({ page, context }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Offline', exact: true }).click();
+  await context.setOffline(true);
+  await expect(page.getByText('Offline simulation')).toBeVisible();
+  await page.getByRole('button', { name: 'Home', exact: true }).click();
+  const resume = page.getByRole('button', { name: 'Resume', exact: true });
+  await expect(resume).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('status', { name: '' }).filter({ hasText: 'Buffering simulation' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Paused', { exact: true })).toBeVisible();
+  const progress = page.getByRole('progressbar', { name: 'Playback progress' });
+  const prior = Number(await progress.getAttribute('value'));
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect(progress).toHaveAttribute('value', String(prior + 10));
+  await page.keyboard.press('Escape');
+  await expect(resume).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(progress).toHaveAttribute('value', String(prior + 10));
+});
+
+test('UI-03/VPN-03: error and empty recovery, VPN gating is explicitly simulated', async ({ page }) => {
+  await page.goto('/');
+  const settings = page.getByRole('button', { name: 'Settings', exact: true });
+  const library = page.getByRole('button', { name: 'Library', exact: true });
+  await settings.click();
+  await page.getByRole('button', { name: 'Library error', exact: true }).click();
+  await library.click();
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Library unavailable' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open settings' }).click();
+  await page.getByRole('button', { name: 'Empty library', exact: true }).click();
+  await library.click();
+  await expect(page.getByRole('heading', { name: 'Your library is empty' })).toBeVisible();
+  await settings.click();
+  await page.getByRole('button', { name: 'VPN blocked', exact: true }).click();
+  await library.click();
+  await page.getByRole('button', { name: /Night Transit/ }).click();
+  await expect(page.getByText('VPN blocked.', { exact: false })).toBeVisible();
+  await settings.click();
+  await page.getByRole('button', { name: 'VPN ready', exact: true }).click();
+  await expect(page.getByText('Mock VPN: Simulated ready.', { exact: false })).toBeVisible();
+  await library.click();
+  await page.getByRole('button', { name: /Night Transit/ }).click();
+  await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+});
+
+test('UI-01/LIB-02: collection filters and series episode focus restoration', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Movies', exact: true }).click();
+  await page.getByRole('button', { name: 'Documentary', exact: true }).click();
+  await expect(page.getByRole('button', { name: /The Last Observatory/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Night Transit/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Series', exact: true }).click();
+  const series = page.getByRole('button', { name: /Weatherline/ });
+  await series.click();
+  const episode = page.getByRole('button', { name: /First Light/ });
+  await expect(episode).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'First Light' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(episode).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(series).toBeFocused();
+});

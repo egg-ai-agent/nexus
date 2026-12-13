@@ -1,19 +1,44 @@
-# Nexus — product and engineering specification
+# Nexus
 
-**Status:** Proposed baseline, v0.1 · 11 December 2026
+Nexus is a TV-first personal media appliance designed for an Intel x64 PC and developed on Apple Silicon. This repository contains a **mock TV demo** and a separate **opt-in native local library** under Phase 2 validation. It is not an appliance release and does not make VPN or peer connections or provide an installer.
 
-Nexus is a TV-first personal media appliance, developed on an Apple Silicon Mac and installed on a dedicated Intel x64 PC. This repository seed contains documentation, not a runnable application or bootable image.
+## Run the demo
 
-## Start here
+Use the Node version in [.nvmrc](.nvmrc) and npm. With Node already available, no macOS system packages are needed.
 
-1. [Product requirements](docs/PRD.md) — user experience, scope and acceptance criteria.
-2. [Technical architecture](docs/ARCHITECTURE.md) — services, contracts, deployment and threat model.
-3. [Implementation roadmap](docs/IMPLEMENTATION.md) — ordered work packages and release gates.
-4. [Architecture decision records](docs/adr/README.md) — decision process and initial proposed decisions.
-5. [Copilot instructions](.github/copilot-instructions.md) — repository-wide coding agent rules.
+```sh
+npm ci
+npx install-electron
+npm run build
+npm start
+```
 
-Copy this directory into a new Git repository (including the hidden `.github` directory). Read the documents before writing production code. All decisions are proposed until reviewed; hardware-dependent claims are not yet tested. Use only content you are authorised to obtain and redistribute through peer-to-peer protocols.
+For browser-based UI development, run `npm run dev` and open the loopback URL Vite prints. Electron always loads the built local bundle, not a dev server. Rebuild before restarting Electron to see changes.
 
-## First agent task
+Use arrows to move, Enter to select, and Escape to go back. In Search you can use the on-screen keyboard or type directly. Settings → Demo scenarios simulates offline, empty/error, and VPN states. Resume positions last only until the demo closes.
 
-> Read the PRD, architecture, implementation roadmap and every ADR. Identify any conflicts and missing assumptions. Implement only Phase 0 and the Phase 1 scaffold, using mock services and original or openly licensed fixtures. Write tests and a status report. Do not install operating-system packages on my Mac, change firewall settings, add real VPN credentials, or modify disks. Stop at the phase gate and report the commands, tests, risks and next steps.
+For real local media with an existing mpv installation, see the [approved local library runbook](docs/runbooks/local-library.md). The default demo does not expose native controls or local file paths.
+
+## Verify
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npx playwright install --only-shell chromium
+npm run test:e2e
+npm run verify:desktop  # after npm run build and npx install-electron
+npm run verify:local-desktop  # same sandbox; local mode with an mpv protocol double
+```
+
+The desktop check requires a GUI-capable environment and a working OS sandbox. The [Ubuntu amd64 CI workflow](.github/workflows/ci.yml) uses a disposable runner with Xvfb; do not disable the Electron sandbox for local runs.
+
+## Specification and gate
+
+- [Product requirements](docs/PRD.md)
+- [Architecture](docs/ARCHITECTURE.md) and [decision records](docs/adr/README.md)
+- [Implementation roadmap](docs/IMPLEMENTATION.md)
+- [Phase 0–1 review and evidence](docs/PHASE-0-1.md)
+- [Repository instructions](.github/copilot-instructions.md)
+
+The original decisions are proposed, not owner-approved. Use only media you are authorised to obtain and, where applicable, redistribute. No real peer traffic before the Linux isolation gate.

@@ -146,7 +146,7 @@ nexus/
 
 ## 8. Build, USB install and updates
 
-Mac: run frontend and mocked provider interfaces; real Linux network/systemd/VA-API tests never inferred from macOS. CI uses native Linux x64 runner matching Ubuntu 24.04, pinned runtime/dependencies, lint/unit/integration tests, clean package build, SBOM, checksums and signed manifest. Signing key kept outside repo, use restricted release workflow and owner-controlled trust root. VM smoke test verified installer; manual acceptance on physical PC. Initial install: official Ubuntu amd64 USB, verify publisher checksum/signature, try live session, backup and confirm disk erase, install base, run verified idempotent provisioning bundle from second USB/partition or LAN. Phase 2 install artifact: custom Ubuntu Autoinstall ISO with explicit interactive storage/erase confirmation and owner credential setup [R3]. Installer never contains VPN keys or default passwords; no unattended first-boot internet download of unsigned code. Test no network, wrong architecture, interrupted install, multiple disks, USB not erased accidentally. Document boot menu/UEFI and restore path. Custom logo optional after stable boot.
+Mac: run frontend and mocked provider interfaces; real Linux network/systemd/VA-API tests never inferred from macOS. CI uses native Linux x64 runner matching Ubuntu 24.04, pinned runtime/dependencies, lint/unit/integration tests, clean package build, SBOM, checksums and signed manifest. Signing key kept outside repo, use restricted release workflow and owner-controlled trust root. VM smoke test verified installer; manual acceptance on physical PC. Initial install: official Ubuntu amd64 USB, verify publisher checksum/signature, try live session, backup and confirm disk erase, install base, run verified idempotent provisioning bundle from second USB/partition or LAN. Phase 8 enhancement: custom Ubuntu Autoinstall ISO with explicit interactive storage/erase confirmation and owner credential setup [R3]. Installer never contains VPN keys or default passwords; no unattended first-boot internet download of unsigned code. Test no network, wrong architecture, interrupted install, multiple disks, USB not erased accidentally. Document boot menu/UEFI and restore path. Custom logo optional after stable boot.
 
 Updates: verified signed manifest pinned to trusted public key; stage package/version, verify hash/signature and architecture, backup DB/config, stop playback/worker safely, apply release, run migrations/health checks, restore prior binaries + compatible DB backup if health fails. Distinguish app update from OS security patching; maintenance window with explicit reboot approval. A/B OS partitions not required v1; document manual OS recovery and backup. Avoid unsafe downgrade of irreversible DB migrations. No executable downloaded directly by renderer.
 
@@ -166,3 +166,20 @@ Structured logs with request/session IDs, redaction, capped retention; diagnosti
 - [R8 systemd service documentation](https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html)
 
 Open: actual TV/HDMI mode, remote receiver/protocol, network and SSD health, distro libtorrent package API, mpv window/focus integration, exact package versions, VPN provider and tunnel DNS/IPv6 support, signing/key management workflow. Resolve in corresponding ADRs before implementation depends on them.
+
+For the Phase 1-only mock boundary, see [ADR-0011](adr/0011-mock-tv-boundary.md).
+The [Phase 0–1 review](PHASE-0-1.md) tracks unresolved architecture and hardware questions.
+
+### Planned appliance extensions
+
+See [Phase 3 appliance provisioning](design/phase-3-appliance.md),
+[ADR-0017](adr/0017-content-provider-boundary.md) for the separation of
+authorized content discovery, import and transfer, and [ADR-0018](adr/0018-provider-independent-wireguard-import.md)
+for vendor-neutral profile import. These are proposed boundaries, not enabled
+features or evidence that the Phase 4 isolation gate passed.
+
+The current Phase 2 [local desktop mode](runbooks/local-library.md) is an
+opt-in, same-user supervisor path with an approved manifest, SQLite and a
+private inherited descriptor. The mock build path cannot invoke it. See
+[ADR-0019](adr/0019-local-library-desktop-mode.md) for the trust boundary and
+the distinction from Phase 3's proposed cross-account appliance handoff.

@@ -1,0 +1,20 @@
+# Architecture Decision Records (ADRs)
+
+Canonical folder: `docs/adr/`. Use ADRs to preserve the reasoning behind consequential technical decisions and give coding agents durable constraints. Do not use them for ordinary bug fixes. A significant change must propose or supersede an ADR before implementation.
+
+Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; accepted → Superseded (link successor). Include date, context, decision, alternatives, consequences/tradeoffs, verification and related requirements. Record who reviewed/accepted and date. Accepted decisions are historical records: don't rewrite substantive text; add a successor with links. Update index and architecture references. All seeded ADRs are **Proposed**, not owner-approved. Hardware and security gates remain open.
+
+| ADR | Status | Subject |
+|---|---|---|
+| [0001](0001-linux-appliance.md) | Proposed | Linux appliance base |
+| [0002](0002-electron-native-playback.md) | Proposed | Electron and mpv |
+| [0003](0003-service-boundaries.md) | Proposed | Modular service boundaries |
+| [0004](0004-vpn-isolation.md) | Proposed | Fail-closed WireGuard namespace |
+| [0005](0005-torrent-streaming.md) | Proposed | libtorrent and verified ranges |
+| [0006](0006-storage.md) | Proposed | SQLite and bounded cache |
+| [0007](0007-remote-input.md) | Proposed | Remote input and fallback |
+| [0008](0008-build-deployment.md) | Proposed | Cross-platform build and deployment |
+| [0009](0009-admin-security.md) | Proposed | Local-first management security |
+| [0010](0010-updates-recovery.md) | Proposed | Verified updates and rollback |
+
+Use [template](TEMPLATE.md) for new decisions.

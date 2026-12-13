@@ -1,0 +1,35 @@
+# Nexus — Implementation roadmap
+
+Each phase is a small reviewable pull request or series. Record actual commands, output, test evidence, ADR changes, risks and next step. Do not mark a phase complete from generated code alone. P0 requirement IDs refer to PRD. No untested appliance release.
+
+| Phase | Work | Exit gate |
+|---|---|---|
+| 0 — Discovery | Establish Git repo and CI skeleton; record host specs, backups, USB capacity, TV/audio, network, GPU profiles, remote receiver availability; validate architecture ADRs; choose dependency versions after spikes. | Owner reviewed baseline; missing hardware explicitly tracked. Live Linux boot and hardware test on target before erase. |
+| 1 — UI scaffold | React/Electron with mock library, mock VPN, typed contracts, focus engine, design tokens, all key TV screens, error/empty states. | Unit/E2E tests for directional focus, back, keyboard, offline and mocked playback; Electron sandbox verified. No real torrent. |
+| 2 — Core + native player | SQLite migrations, local library, progress, mpv lifecycle/IPC, actual local fixture playback, core socket. | 1080p playback and audio/subtitle/seek/resume tests on PC; focus restored; codec diagnostics. |
+| 3 — OS appliance | Ubuntu install and idempotent provisioning, viewer session, auto-start, systemd, logs, recovery account. | Verified USB/manual install, owner disk confirmation, 10 boot trials and process kill recovery; documented rollback. |
+| 4 — Network security | WireGuard namespace, root helper, nftables, DNS/IPv6 handling, health and failure tests with synthetic traffic. | Packet capture confirms zero direct worker traffic under failure cases; no worker access to host DNS/proxy; review privileges. Blocking gate before real P2P. |
+| 5 — Authorised P2P | Python libtorrent worker, verified range bridge, scheduling, bounded cache, source import, state machine. | Controlled licensed fixture start/seek/stall/stop, upload limits, disk full, bad paths, restart and VPN failure; repeat phase 4 tests with worker. |
+| 6 — Remote and admin | Test PDP model with confirmed receiver candidate, configurable mappings, phone fallback, paired LAN TLS admin, settings and diagnostics. | Real sofa remote input passes navigation and playback; failed PDP support disclosed; auth/CSRF, privilege and pairing tests pass. |
+| 7 — Release | Signed amd64 packages, reproducible CI, update/backup/rollback, runbooks, physical acceptance. | All P0 release gates and security requirements pass; signed artifact verified; target test report and known issues reviewed. |
+| 8 — Enhancements | Custom ISO, metadata integration, browser direct play, next episode, watchlist, conditional 4K, private remote access. | New ADRs and acceptance criteria; no regression of core security. |
+
+## Initial agent deliverables
+
+Phase 0/1: monorepo scaffold, shared schema, original mock library, TV routes, keyboard focus tests, mock player and VPN state, desktop security configuration, README with dev commands, CI workflow for lint/typecheck/test/build. Keep mocked status clearly marked in development; production cannot render verified state from mock. No root commands, real credentials or disk modification on Mac. Do not invent completed hardware test reports.
+
+## Required runbooks before v1
+
+Install/backup, recovery login, update/rollback, VPN setup and leak verification, remote pairing and input diagnostics, storage cleanup, codec troubleshooting, admin reset and credential rotation. Include actual tested commands, architecture and OS version, expected output and failure handling.
+
+## Release checklist
+
+- [ ] Hardware evidence and performance targets recorded.
+- [ ] All P0 criteria tested; explicit owner review of exceptions; security gates cannot be waived.
+- [ ] No real credentials, source indexes, private paths or device identifiers in repo/artifacts.
+- [ ] VM install and actual PC install/recovery verified.
+- [ ] Packet capture and isolation evidence reviewed.
+- [ ] Remote/phone input and TV playback passed.
+- [ ] Offline, disk-full, crash, update and rollback tested.
+- [ ] Dependency licences, SBOM, signed manifest and release checksums reviewed.
+- [ ] README and runbooks usable from clean Mac and target PC.

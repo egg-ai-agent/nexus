@@ -5,6 +5,8 @@ yet exist. The [unprivileged Linux regression](../../tools/bootguard/verify-luks
 is only a LUKS2 keyslot test: it generates throwaway keys and creates a new
 regular file, exercises authentication and rotation with cryptsetup, and
 never creates a live mapping. It is not an installer.
+[Ubuntu CI run #39](https://github.com/egg-ai-agent/nexus/actions/runs/49138491769/job/151157691862)
+passed that isolated keyslot test for `7a3ad7a`.
 Use an isolated Ubuntu 24.04 amd64 UEFI VM with disposable virtual disks,
 separate virtual installer and removable-key media, and no host storage
 passthrough or shared credentials. Start with virtual USB insertion and

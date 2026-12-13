@@ -49,6 +49,10 @@ No live boot, disk work, firewall changes, root setup, key handling, mpv, or rea
 hardware discovery remain open. The Linux amd64 CI and physical PC/TV/remote
 are not verified. This is not a release and does not advance into Phase 2.
 
+This report records the original gate. Later Phase 2 prototypes and the
+[native playback smoke runbook](runbooks/native-playback-smoke.md) are tracked
+separately in the [implementation roadmap](IMPLEMENTATION.md).
+
 **Recommended next steps:** Review the proposed ADRs and release-waiver policy;
 run the native Ubuntu workflow; collect live-USB evidence and verify backups
 without erasing anything. Once the owner clears the gate, spike mpv/VA-API and

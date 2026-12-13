@@ -6,9 +6,9 @@ import type { Socket } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
-import { mediaIdSchema } from '../media';
-import { reportSchema, sessionIdSchema } from './session';
-import type { createPlaybackCoordinator } from './session';
+import { mediaIdSchema } from '../media.js';
+import { reportSchema, sessionIdSchema } from './session.js';
+import type { createPlaybackCoordinator } from './session.js';
 
 type Coordinator = ReturnType<typeof createPlaybackCoordinator>;
 

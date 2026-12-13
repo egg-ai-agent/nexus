@@ -97,6 +97,7 @@ export async function startNativePlayback(options: Options, openPlayer = openLoc
 
   return {
     finished,
+    readPosition: native.readPosition,
     setPaused: control(native.setPaused),
     seekTo: control(native.seekTo),
     setAudioTrack: control(native.setAudioTrack),

@@ -19,5 +19,5 @@
     "resolveJsonModule": true,
     "noEmit": true
   },
-  "include": ["apps/**/*.ts", "apps/**/*.cts", "apps/**/*.mts", "apps/**/*.tsx", "packages/**/*.ts", "services/**/*.ts", "tests/**/*.ts", "*.ts"]
+  "include": ["apps/**/*.ts", "apps/**/*.cts", "apps/**/*.mts", "apps/**/*.tsx", "packages/**/*.ts", "services/**/*.ts", "tests/**/*.ts", "tools/**/*.mts", "*.ts"]
 }

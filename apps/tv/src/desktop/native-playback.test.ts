@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openProgressStore } from '../../../../services/core/src/persistence/progress';
 import { openPlaybackBridge } from '../../../../services/core/src/playback/bridge';
 import { createPlaybackCoordinator } from '../../../../services/core/src/playback/session';
+import { verifyNativePlayback } from '../../../../tools/native-smoke.mjs';
 import { openLocalMpv } from './mpv.mjs';
 import { startNativePlayback } from './native-playback.mjs';
 
@@ -114,5 +115,29 @@ describe('PLAY-01 / PLAY-02 Core and native playback lifecycle', () => {
     await expect(startNativePlayback({ ...settings, core: { path, token: invalid }, resolveMediaPath }, openPlayer))
       .rejects.toThrow(/authentication failed/);
     expect(resolveMediaPath).not.toHaveBeenCalled();
+  });
+
+  it('runs the target verification harness against the protocol double', async () => {
+    await writeFile(join(directory, 'smoke.mp4'), 'protocol test placeholder, not media');
+    const result = await verifyNativePlayback({
+      executable: '/trusted/mpv', root: directory, fixture: 'smoke.mp4', durationMs: 12_000,
+    }, openPlayer);
+    expect(result.seekMs).toBe(4800);
+    expect(result.playedMs).toBeGreaterThanOrEqual(result.seekMs + 750);
+    expect(Math.abs(result.resumedMs - result.savedMs)).toBeLessThanOrEqual(500);
+  });
+
+  it('rejects parent traversal and symlink escape before launching a player', async () => {
+    const root = join(directory, 'approved');
+    const outside = join(directory, 'outside.mp4');
+    await mkdir(root);
+    await writeFile(outside, 'not approved');
+    await symlink(outside, join(root, 'alias.mp4'));
+    const launch = vi.fn(openPlayer);
+    for (const fixture of ['../outside.mp4', 'alias.mp4']) {
+      await expect(verifyNativePlayback({ executable: '/trusted/mpv', root, fixture, durationMs: 12_000 }, launch))
+        .rejects.toThrow(/inside the fixture directory/);
+    }
+    expect(launch).not.toHaveBeenCalled();
   });
 });

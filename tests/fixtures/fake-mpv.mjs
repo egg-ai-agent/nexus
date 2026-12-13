@@ -8,6 +8,8 @@ const start = process.argv.find(argument => argument.startsWith('--start='));
 let position = Number(start?.slice('--start='.length) ?? 0);
 let mode;
 let waiting;
+let playingSince;
+const currentPosition = () => playingSince === undefined ? position : position + (Date.now() - playingSince) / 1000;
 const send = message => ipc.write(JSON.stringify(message) + '\n');
 const reply = (request_id, data) => send({ request_id, error: 'success', data });
 
@@ -34,7 +36,7 @@ for await (const line of createInterface({ input: ipc })) {
     case 'get_property':
       if (mode === 'oversized') ipc.write('x'.repeat(16_385));
       else if (mode === 'reverse-replies') waiting = request_id;
-      else reply(request_id, position);
+      else reply(request_id, currentPosition());
       break;
     case 'seek':
       if (argument !== 'absolute+exact') throw new Error('Unexpected seek flags');
@@ -44,6 +46,10 @@ for await (const line of createInterface({ input: ipc })) {
       break;
     case 'set_property':
       if (!['pause', 'aid', 'sid'].includes(parameter)) throw new Error('Unexpected property');
+      if (mode === 'smoke' && parameter === 'pause') {
+        position = currentPosition();
+        playingSince = argument ? undefined : Date.now();
+      }
       if (mode === 'reject-command') send({ request_id, error: 'private player details' });
       else reply(request_id);
       if (parameter === 'pause' && argument === false && mode === 'eof') send({ event: 'end-file', reason: 'eof' });

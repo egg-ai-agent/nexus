@@ -32,3 +32,7 @@ window focus handoff, and target validation with an original media fixture.
 Test against the real local Core socket and SQLite, plus a subprocess
 standing in for native mpv. Exercise resume, checkpoint/stop, EOF,
 failed writes, failed launch, and reconnect after disconnect.
+
+The [native smoke runbook](../runbooks/native-playback-smoke.md) describes a
+separate operator-only probe with an in-memory store and a trusted fixture
+root. It does not change the production credential or source policy.

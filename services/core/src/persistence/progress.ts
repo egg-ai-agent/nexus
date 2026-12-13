@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
-import { durationMsSchema, mediaIdSchema, milliseconds } from '../media';
-import { migrate } from './migrations';
+import { durationMsSchema, mediaIdSchema, milliseconds } from '../media.js';
+import { migrate } from './migrations.js';
 
 const durationMs = durationMsSchema;
 const mediaSchema = z.object({ mediaId: mediaIdSchema, durationMs }).strict();

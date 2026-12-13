@@ -18,7 +18,8 @@
     "build": "npm run typecheck && vite build --config apps/tv/vite.config.ts && tsc -p apps/tv/tsconfig.desktop.json",
     "start": "electron apps/tv",
     "test:e2e": "playwright test",
-    "verify:desktop": "electron apps/tv --verify-sandbox"
+    "verify:desktop": "electron apps/tv --verify-sandbox",
+    "verify:native": "tsc -p tsconfig.native-smoke.json && node dist/native-smoke/tools/native-smoke.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

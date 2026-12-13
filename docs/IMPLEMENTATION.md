@@ -53,10 +53,16 @@ On macOS ARM64, lint, typecheck, build, Electron sandbox, 41 unit/integration
 tests and 5 browser journeys passed. Playback was exercised with a protocol
 double, not a real decoder.
 
-The TV demo still uses mocks. Next: wire trusted supervisor credential and
-source delivery, then validate mpv focus handoff, seek, resume and codec
-diagnostics on the target using an original 1080p fixture. Target hardware and
-the Phase 2 exit gate remain open.
+The opt-in [native smoke runbook](runbooks/native-playback-smoke.md) now
+provides a target command to check playback motion, seek, and resume through
+Core. On macOS ARM64, 43 unit/integration tests and 5 browser journeys passed,
+along with lint, typecheck, both builds and the Electron sandbox smoke.
+The native harness used a protocol double, not real decoding.
+
+The TV demo still uses mocks. Next: run the native probe on the target,
+then wire trusted supervisor credential and source delivery and verify
+focus handoff, audio/subtitles and codec diagnostics. The Phase 2 exit gate
+remains open.
 
 ## Required runbooks before v1
 

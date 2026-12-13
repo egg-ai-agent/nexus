@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { mediaIdSchema, milliseconds } from '../media';
-import type { openProgressStore, Progress } from '../persistence/progress';
+import { mediaIdSchema, milliseconds } from '../media.js';
+import type { openProgressStore, Progress } from '../persistence/progress.js';
 
 type ProgressStore = Pick<ReturnType<typeof openProgressStore>, 'readDuration' | 'readProgress' | 'saveProgress'>;
 

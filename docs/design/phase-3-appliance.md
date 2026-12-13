@@ -19,8 +19,9 @@ authorization to install on the target.
   [offline verifier](../runbooks/offline-release-verification.md) implements
   signature and bundle-integrity checks. The [read-only host preflight](../runbooks/provisioning-preflight.md)
   adds Ubuntu/architecture checks, staging free space and Debian archive
-  identity checks; dependency solving, package installation and rollback
-  remain pending.
+  identity checks. The [offline provisioning plan](../runbooks/offline-provisioning-plan.md)
+  simulates dependency resolution against a package-status snapshot using
+  only signed local archives. Package installation and rollback remain pending.
 - **Runtime identities:** Core owns its SQLite database and socket in a
   private runtime directory. A dedicated viewer owns the Xorg graphical
   session and launches Electron as a user service; mpv runs under the same

@@ -100,7 +100,7 @@ const runtime = {
   },
 };
 
-export async function preflightRelease(
+export async function inspectProvisioningInputs(
   options: { bundle: string; key: string; staging: string },
   probes: { readHost: () => Promise<Host>; readDebianMetadata: Reader; readFreeBytes: (path: string) => Promise<bigint> } = runtime,
 ) {
@@ -144,7 +144,7 @@ export async function preflightRelease(
     }
   }
 
-  return {
+  const report = {
     status: 'input-checked',
     version: manifest.version,
     target: manifest.target,
@@ -153,6 +153,17 @@ export async function preflightRelease(
     availableStagingBytes: available.toString(),
     installationAuthorized: false,
   };
+  return {
+    report,
+    packages: packages.map(archive => ({ path: join(root, archive.name), ...archives[archive.name]! })),
+  };
+}
+
+export async function preflightRelease(
+  options: Parameters<typeof inspectProvisioningInputs>[0],
+  probes?: Parameters<typeof inspectProvisioningInputs>[1],
+) {
+  return (await inspectProvisioningInputs(options, probes)).report;
 }
 
 if (import.meta.main) {

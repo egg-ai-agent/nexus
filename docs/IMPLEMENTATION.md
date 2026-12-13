@@ -27,10 +27,17 @@ including 6 SQLite cases (restart, completion, validation, database identity,
 forward-version rejection and migration rollback). The TV build, 5 browser
 journeys and Electron sandbox check also passed; the demo remains unchanged.
 
-This store is not wired to the TV or exposed on a socket. Next: resolve
-playback session ownership and stale-write semantics, then validate native mpv
-focus handoff, seek, resume, and codec diagnostics on the target using an
-original 1080p fixture. Target hardware and the Phase 2 exit gate are open.
+[ADR-0013](adr/0013-playback-session-authority.md) proposes the in-process
+playback lease and sequenced progress reporting. On the same toolchain,
+lint, typecheck, build, Electron sandbox, 21 unit/integration tests, and
+5 browser journeys passed. Six additional tests cover exclusive playback,
+stale reports, final saves, failed-write retry, crash recovery, and validation.
+
+The store and coordinator are not wired to the TV or exposed on a socket.
+Next: design the authenticated Core bridge and native player lifecycle, then
+validate mpv focus handoff, seek, resume, and codec diagnostics on the target
+using an original 1080p fixture. Target hardware and the Phase 2 exit gate
+remain open.
 
 ## Required runbooks before v1
 

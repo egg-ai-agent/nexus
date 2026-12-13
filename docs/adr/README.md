@@ -18,6 +18,7 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0010](0010-updates-recovery.md) | Proposed | Verified updates and rollback |
 | [0011](0011-mock-tv-boundary.md) | Proposed | Phase 1 mock boundary and tooling |
 | [0012](0012-core-progress-storage.md) | Proposed | Core SQLite progress spike |
+| [0013](0013-playback-session-authority.md) | Proposed | Core playback session authority |
 
 
 Use [template](TEMPLATE.md) for new decisions.

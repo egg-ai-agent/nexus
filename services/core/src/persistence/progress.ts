@@ -1,10 +1,9 @@
 import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
+import { durationMsSchema, mediaIdSchema, milliseconds } from '../media';
 import { migrate } from './migrations';
 
-const mediaIdSchema = z.string().regex(/^[a-z0-9-]{1,64}$/);
-const milliseconds = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
-const durationMs = milliseconds.min(1).max(7 * 24 * 60 * 60 * 1000);
+const durationMs = durationMsSchema;
 const mediaSchema = z.object({ mediaId: mediaIdSchema, durationMs }).strict();
 const updateSchema = z.object({ mediaId: mediaIdSchema, positionMs: milliseconds }).strict();
 const progressSchema = z.object({
@@ -59,6 +58,10 @@ export function openProgressStore(path: string, watchedThresholdPercent = 95) {
 
         const existing = mediaSchema.parse(getMedia.get(media.mediaId));
         if (existing.durationMs !== media.durationMs) throw new Error('Registered media duration does not match');
+      },
+      readDuration(id: unknown): number | undefined {
+        const result = getMedia.get(mediaIdSchema.parse(id));
+        return result === undefined ? undefined : mediaSchema.parse(result).durationMs;
       },
       readProgress(id: unknown): Progress | undefined {
         const result = getProgress.get(mediaIdSchema.parse(id));

@@ -39,11 +39,16 @@ competing connections, stream framing, stale ownership, redacted write failure,
 disconnect recovery and cleanup. On macOS ARM64, lint, typecheck, build,
 Electron sandbox, 27 unit/integration tests and 5 browser journeys passed.
 
-The socket is only opened by the test harness. Next: establish how the
-supervisor delivers credentials and authenticates the player process, then
-wire the native adapter and validate mpv focus handoff, seek, resume, and
-codec diagnostics on the target using an original 1080p fixture. Target
-hardware and the Phase 2 exit gate remain open.
+[ADR-0015](adr/0015-native-mpv-transport.md) adds a desktop-side native mpv
+adapter. Its eight tests use a real subprocess and inherited descriptor,
+with a protocol double in place of the decoder. They cover file readiness,
+resume/seek, pause and track commands, out-of-order replies, EOF, malformed
+traffic and bounded shutdown. No mpv executable was available on the Mac.
+
+The socket and native adapter are not wired into the TV demo. Next: integrate
+the Core bridge with desktop lifecycle and credential delivery, then validate
+mpv focus handoff, seek, resume, and codec diagnostics on the target using an
+original 1080p fixture. Target hardware and the Phase 2 exit gate remain open.
 
 ## Required runbooks before v1
 

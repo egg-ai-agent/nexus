@@ -7,5 +7,5 @@ export default ts.config(
   js.configs.recommended,
   ts.configs.recommended,
   { files: ["apps/tv/src/desktop/*.cts"], rules: { "@typescript-eslint/no-require-imports": ["error", { allowAsImport: true }] } },
-  { files: ['**/*.{ts,tsx,cts,js,mjs}'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
+  { files: ['**/*.{ts,tsx,cts,mts,js,mjs}'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
 );

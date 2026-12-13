@@ -20,6 +20,7 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0012](0012-core-progress-storage.md) | Proposed | Core SQLite progress spike |
 | [0013](0013-playback-session-authority.md) | Proposed | Core playback session authority |
 | [0014](0014-private-player-bridge.md) | Proposed | Private Core-to-player bridge |
+| [0015](0015-native-mpv-transport.md) | Proposed | Main-owned native mpv transport |
 
 
 Use [template](TEMPLATE.md) for new decisions.

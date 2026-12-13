@@ -7,5 +7,5 @@
     "outDir": "dist",
     "noEmit": false
   },
-  "include": ["src/desktop/**/*.cts"]
+  "include": ["src/desktop/**/*.cts", "src/desktop/**/*.mts"]
 }

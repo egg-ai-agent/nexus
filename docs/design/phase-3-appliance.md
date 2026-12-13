@@ -45,7 +45,9 @@ authorization to install on the target.
   migration failure, and restore compatibility on an amd64 VM first. Manual
   owner recovery can disable the viewer session and restore the known-good
   release and matching DB. No silent fallback outside the app's security
-  boundary.
+  boundary. The [state-snapshot and rollback rehearsal](../runbooks/state-snapshot-and-rollback.md)
+  implements SQLite copy-to-new-path and a synthetic package rollback in CI;
+  it does not switch live state or activate an appliance.
 - **Gate:** On the target, verify manual USB install and owner-confirmed disk
   selection, run the roadmap's ten boot trials and kill/recovery tests, prove
   rollback, and record actual boot and recovery metrics. Do not move Phase 4

@@ -29,6 +29,7 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0021](0021-readonly-provisioning-preflight.md) | Proposed | Read-only provisioning host and archive preflight |
 | [0022](0022-offline-apt-simulation.md) | Proposed | Offline APT dependency simulation |
 | [0023](0023-verified-release-staging.md) | Proposed | Verified release staging |
+| [0024](0024-sqlite-rollback-snapshots.md) | Proposed | Consistent SQLite rollback snapshots |
 
 
 Use [template](TEMPLATE.md) for new decisions.

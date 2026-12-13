@@ -30,13 +30,13 @@ jobs:
       - name: Prepare QEMU, firmware and Ubuntu guest kernel on the disposable runner
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf linux-image-generic busybox-static cryptsetup-bin cpio mtools zstd e2fsprogs
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf linux-image-generic busybox-static cryptsetup-bin cpio mtools zstd e2fsprogs gdisk systemd-ukify systemd-boot-efi python3-virt-firmware sbsigntool openssl
           kernel=$(find /boot -maxdepth 1 -type f -name 'vmlinuz-*-generic' | sort -V | tail -n 1)
           test -n "$kernel"
           guest_kernel="$RUNNER_TEMP/${kernel##*/}"
           sudo install -m 0644 "$kernel" "$guest_kernel"
           printf 'NEXUS_GUEST_KERNEL=%s\n' "$guest_kernel" >> "$GITHUB_ENV"
-      - name: Test locked boot, USB unlock and encrypted root handoff
+      - name: Test signed boot, tamper rejection and encrypted root handoff
         env:
           TMPDIR: ${{ runner.temp }}
         run: bash tools/bootguard/rehearse-uefi.sh

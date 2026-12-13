@@ -162,6 +162,9 @@ Unverified pre-boot or recovery paths do not qualify for release.
 The [UEFI CI prototype](adr/0032-bootguard-uefi-prototype.md) opens a
 disposable guest mapping and hands off to read-only fixture userspace.
 It does not replace the installed boot path.
+The [signed UKI rehearsal](adr/0036-signed-uki-secure-boot-rehearsal.md)
+tests that handoff under an isolated firmware trust store. Test keys and
+firmware variables are never shipped.
 
 BootGuard passes a narrowly scoped physical USB credential to cryptsetup;
 failure keeps the mapper closed and displays the locked screen until a valid

@@ -19,6 +19,19 @@ while IFS= read -r driver; do
         while :; do sleep 60; done
     fi
 done < /etc/bootguard-modules
+if [ -f /etc/require-secure-boot ]; then
+    vars=/sys/firmware/efi/efivars
+    guid=8be4df61-93ca-11d2-aa0d-00e098032b8c
+    read_flag() {
+        dd "if=$vars/$1-$guid" bs=1 skip=4 count=1 2>/dev/null | od -An -tu1 | tr -d '[:space:]'
+    }
+    if ! mount -t efivarfs -o ro efivarfs "$vars" ||
+        [ "$(read_flag SecureBoot)" != 1 ] || [ "$(read_flag SetupMode)" != 0 ]; then
+        printf '%s\n' 'NEXUS FAILED CLOSED: SECURE BOOT NOT ENFORCED'
+        while :; do sleep 60; done
+    fi
+    printf '%s\n' 'NEXUS SECURE BOOT ENFORCED'
+fi
 if ! /sbin/bootguard-unlock || [ ! -b /dev/mapper/nexus-root ]; then
     printf '%s\n' 'NEXUS FAILED CLOSED'
     while :; do sleep 60; done

@@ -24,12 +24,12 @@ copy_program() {
   done < <(ldd "$source" | awk '$2 == "=>" && $3 ~ /^\// {print $3} $1 ~ /^\// {print $1}')
 }
 install -m 0755 /bin/busybox "$tree/bin/busybox"
-for applet in sh mount umount mkdir sleep readlink stat switch_root; do ln -s busybox "$tree/bin/$applet"; done
+for applet in sh mount umount mkdir sleep readlink stat switch_root dd od tr; do ln -s busybox "$tree/bin/$applet"; done
 copy_program "$(command -v cryptsetup)" sbin/cryptsetup
 copy_program "$(command -v kmod)" bin/kmod
 ln -s kmod "$tree/bin/modprobe"
 ln -s ../bin/kmod "$tree/sbin/modprobe"
-drivers=(virtio_pci virtio_blk xhci_pci usb_storage sd_mod dm_crypt aes_generic ecb xts vfat nls_cp437 nls_iso8859-1 ext4)
+drivers=(virtio_pci virtio_blk xhci_pci usb_storage sd_mod dm_crypt aes_generic ecb xts vfat nls_cp437 nls_iso8859-1 ext4 efivarfs)
 for driver in "${drivers[@]}"; do
   dependencies=$(modprobe --set-version "$release" --show-depends "$driver")
   while read -r operation module _; do
@@ -67,7 +67,9 @@ rm -- valid.key wrong.key
 pack_initramfs() {
   (cd "$tree" && find . -print0 | cpio --null -o -H newc --quiet | gzip > "$scratch/$1")
 }
+touch "$tree/etc/require-secure-boot"
 pack_initramfs initramfs.gz
+rm -- "$tree/etc/require-secure-boot"
 
 # Only the provisioning image has mkfs, the seed filesystem, and its helper.
 mkdir -p "$scratch/fixture-root"/{bin,sbin,etc,dev,proc,sys,run}
@@ -80,4 +82,6 @@ copy_program "$(command -v mkfs.ext4)" sbin/mkfs.ext4
 for applet in tar sync; do ln -s busybox "$tree/bin/$applet"; done
 install -m 0755 "$source_dir/uefi-fixture-provision.sh" "$tree/sbin/fixture-provision"
 pack_initramfs provision.gz
+source "$source_dir/fixture-secure-boot.sh"
+build_secure_boot_fixture "$kernel"
 python3 "$source_dir/verify-uefi.py" "$kernel"

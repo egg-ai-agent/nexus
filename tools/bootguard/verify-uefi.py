@@ -15,6 +15,7 @@ REJECTED = "USB KEY NOT ACCEPTED"
 UNLOCKED = "NEXUS LUKS2 MAPPING OPEN"
 ROOT_READY = "NEXUS ENCRYPTED ROOT USERSPACE"
 PROVISIONED = "NEXUS ENCRYPTED FIXTURE ROOT PROVISIONED"
+ENFORCED = "NEXUS SECURE BOOT ENFORCED"
 
 
 def connect(path: str, guest: subprocess.Popen[bytes]) -> socket.socket:
@@ -59,42 +60,58 @@ def wait_for(marker: str, guest: subprocess.Popen[bytes], timeout: int = 35) -> 
     raise RuntimeError(f"Guest did not reach {marker}")
 
 
-def rehearse(kernel: str, *, preinserted: bool, provision: bool = False) -> None:
+def rehearse(kernel: str, *, preinserted: bool, provision: bool = False, tampered: bool = False) -> None:
     # Each scenario must start with a fresh firmware state and serial log.
     Path("serial.log").unlink(missing_ok=True)
     Path("qmp.sock").unlink(missing_ok=True)
-    shutil.copyfile("/usr/share/OVMF/OVMF_VARS_4M.fd", "vars.fd")
+    shutil.copyfile("/usr/share/OVMF/OVMF_VARS_4M.fd" if provision else "enrolled.fd", "vars.fd")
+    firmware = "OVMF_CODE_4M.fd" if provision else "OVMF_CODE_4M.secboot.fd"
     options = [
-        "qemu-system-x86_64", "-machine", "q35,accel=tcg", "-cpu", "max",
+        "qemu-system-x86_64", "-machine", "q35,accel=tcg,smm=on", "-cpu", "max",
         "-m", "768M", "-display", "none", "-serial", "file:serial.log",
         "-monitor", "none", "-nic", "none", "-no-reboot",
         "-qmp", "unix:qmp.sock,server=on,wait=off",
-        "-drive", "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd",
+        "-drive", f"if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/{firmware}",
         "-drive", "if=pflash,format=raw,file=vars.fd",
-        "-kernel", kernel, "-initrd", "provision.gz" if provision else "initramfs.gz",
-        "-append", "console=ttyS0,115200 loglevel=4",
         "-drive", "if=virtio,file=root.img,format=raw",
         "-device", "qemu-xhci,id=usb",
     ]
+    if provision:
+        options += ["-kernel", kernel, "-initrd", "provision.gz", "-append", "console=ttyS0,115200 loglevel=4"]
+    else:
+        esp = "tampered.esp" if tampered else "trusted.esp"
+        options += [
+            "-global", "driver=cfi.pflash01,property=secure,value=on",
+            "-drive", f"if=none,id=esp,file={esp},format=raw,readonly=on",
+            "-device", "virtio-blk-pci,drive=esp,bootindex=1",
+        ]
     for credential in ("wrong", "valid"):
         options += ["-drive", f"if=none,id={credential},file={credential}.img,format=raw,readonly=on"]
     if preinserted:
         options += ["-device", "usb-storage,drive=valid,bus=usb.0,id=valid-key"]
     guest = subprocess.Popen(options, stdin=subprocess.DEVNULL)
     try:
+        if tampered:
+            output = wait_for("Security Violation", guest, timeout=35)
+            if any(marker in output for marker in ("NEXUS UEFI FIXTURE", ENFORCED, UNLOCKED, ROOT_READY)):
+                raise RuntimeError("The tampered UKI reached guest code")
+            print("UEFI rejected a UKI with a modified signed command line despite a valid USB key.")
+            return
         if preinserted:
             output = wait_for(PROVISIONED if provision else ROOT_READY, guest, timeout=90)
             if "NEXUS UEFI FIXTURE" not in output or UNLOCKED not in output:
                 raise RuntimeError("Guest did not reach encrypted root via UEFI")
             if not provision:
-                print("UEFI guest entered encrypted root userspace with a pre-inserted key and no input.")
+                if ENFORCED not in output:
+                    raise RuntimeError("Cold unlock did not use enforced Secure Boot")
+                print("UEFI guest verified Secure Boot and entered encrypted userspace with a pre-inserted key and no input.")
             return
         with connect("qmp.sock", guest) as client, client.makefile("rwb") as stream:
             json.loads(stream.readline())
             command(stream, "qmp_capabilities", {})
             output = wait_for(LOCKED, guest, timeout=90)
-            if "NEXUS UEFI FIXTURE" not in output or UNLOCKED in output or ROOT_READY in output:
-                raise RuntimeError("Guest did not reach the locked state via UEFI")
+            if ENFORCED not in output or UNLOCKED in output or ROOT_READY in output:
+                raise RuntimeError("Guest did not reach the locked state with Secure Boot enforced")
             command(stream, "device_add", {"driver": "usb-storage", "drive": "wrong", "bus": "usb.0", "id": "wrong-key"})
             rejected = wait_for(REJECTED, guest)
             if UNLOCKED in rejected or ROOT_READY in rejected:
@@ -121,6 +138,7 @@ if __name__ == "__main__":
         rehearse(sys.argv[1], preinserted=True, provision=True)
         rehearse(sys.argv[1], preinserted=False)
         rehearse(sys.argv[1], preinserted=True)
+        rehearse(sys.argv[1], preinserted=True, tampered=True)
     except (OSError, RuntimeError, ValueError) as error:
         print(f"::error title=BootGuard UEFI rehearsal::{error}", file=sys.stderr)
         trace = Path("serial.log")

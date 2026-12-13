@@ -7,7 +7,8 @@ if [[ $# != 0 || ${GITHUB_ACTIONS:-} != true || ${NEXUS_NETWORK_CI:-} != 1 || $E
   echo 'Use the dedicated disposable Ubuntu CI network rehearsal.' >&2
   exit 1
 fi
-if [[ $(ip -o link show | wc -l) != 1 || $(ip -o link show lo | wc -l) != 1 ]]; then
+if [[ /proc/1/ns/net -ef /proc/self/ns/net || /proc/1/ns/mnt -ef /proc/self/ns/mnt
+  || $(ip -o link show | wc -l) != 1 || $(ip -o link show dev lo | wc -l) != 1 ]]; then
   echo 'Run in a fresh unshared network namespace with only loopback.' >&2
   exit 1
 fi
@@ -112,6 +113,7 @@ PY
 kill -INT "$capture_pid"
 wait "$capture_pid"
 capture_pid=
+grep -Eq '^0 packets dropped by kernel' "$scratch/capture.log" || { cat "$scratch/capture.log"; exit 1; }
 tunnel='udp and ((src host 198.18.0.1 and src port 51901 and dst host 198.18.0.2 and dst port 51902) or (src host 198.18.0.2 and src port 51902 and dst host 198.18.0.1 and dst port 51901))'
 tcpdump -nn -r "$scratch/underlay.pcap" "$tunnel" > "$scratch/expected"
 tcpdump -nn -r "$scratch/underlay.pcap" "not ($tunnel)" > "$scratch/unexpected"

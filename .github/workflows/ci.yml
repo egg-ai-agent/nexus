@@ -51,7 +51,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends wireguard-tools nftables tcpdump iproute2 iputils-ping
       - name: Verify WireGuard underlay capture with no host connectivity
-        run: sudo env GITHUB_ACTIONS=true NEXUS_NETWORK_CI=1 unshare --mount --net --propagation private -- bash tools/network/verify-isolated-tunnel.sh
+        shell: bash
+        run: |
+          log=$(mktemp)
+          trap 'rm -f -- "$log"' EXIT
+          if sudo env GITHUB_ACTIONS=true NEXUS_NETWORK_CI=1 unshare --mount --net --propagation private -- bash tools/network/verify-isolated-tunnel.sh >"$log" 2>&1; then
+            cat "$log"
+          else
+            cat "$log"
+            awk 'NF {gsub(/%/, "%25"); lines[NR]=$0}
+              END {for(i=NR-8;i<=NR;i++) if(i in lines) print "::error title=Network namespace lab::" lines[i]}' "$log"
+            exit 1
+          fi
 
   tv-scaffold:
     runs-on: ubuntu-24.04

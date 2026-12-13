@@ -25,7 +25,7 @@ release candidate. Phase rows are gates, not equal units of effort.
 | 0 — Discovery | Repository and CI are set up. Owner review and non-destructive live-USB discovery on the physical target are still open. | [Baseline review](PHASE-0-1.md), [ADR-0001](adr/0001-linux-appliance.md), INST-01 |
 | 1 — UI scaffold | Local Electron sandbox and keyboard journeys passed. This verifies the mock boundary, not real playback, remote hardware or production VPN behavior. | [Phase 1 test evidence](PHASE-0-1.md#implementation-and-verification--2026-12-13), [ADR-0011](adr/0011-mock-tv-boundary.md), UI-01–04 |
 | 2 — Core + native player | Opt-in approved local library, authenticated supervisor handoff, Core playback/persistence, track selection and tile-focus restoration are implemented in software. Real-mpv Ubuntu smoke passed for `79250f1`; physical decode, sound/subtitle rendering, and window-manager focus handoff are pending. Production cross-account permissions belong to appliance provisioning. | [Playback and service boundaries](ARCHITECTURE.md#3-components-and-interfaces), [local library](runbooks/local-library.md), [native smoke](runbooks/native-playback-smoke.md), [ADR-0019](adr/0019-local-library-desktop-mode.md), LIB-01/02, PLAY-01/02/04 |
-| 3–4 — Appliance and isolation | Not started. Provisioning/recovery and real fail-closed packet-capture evidence are independent of the mock UI. | [ADR-0001](adr/0001-linux-appliance.md), [ADR-0004](adr/0004-vpn-isolation.md), BOOT-01/02, INST-01, VPN-01–03 |
+| 3–4 — Appliance and isolation | Offline bundle verification is implemented with synthetic fixtures. Appliance install, recovery and fail-closed packet capture have not started. | [Phase 3 design](design/phase-3-appliance.md), [ADR-0020](adr/0020-offline-release-verifier.md), [ADR-0004](adr/0004-vpn-isolation.md), BOOT-01/02, INST-01, VPN-01–03 |
 | 5–6 — Authorized P2P, remote and admin | Not started. Requires the Phase 4 gate before P2P, plus verified range/cache behavior, physical remote testing and authenticated administration. | [ADR-0005](adr/0005-torrent-streaming.md), [ADR-0007](adr/0007-remote-input.md), [ADR-0009](adr/0009-admin-security.md), PLAY-03, SRC, CACHE, REM, ADM |
 | 7 — Release | Not started. Signed amd64 artifacts, rollback/recovery, update tests, and physical performance and acceptance evidence are still required. | [PRD performance and acceptance](PRD.md#7-non-functional-targets), [ADR-0008](adr/0008-build-deployment.md), [ADR-0010](adr/0010-updates-recovery.md), INST-01, UPD-01 |
 
@@ -130,8 +130,10 @@ Install/backup, recovery login, update/rollback, VPN setup and leak verification
 - [Live USB discovery](runbooks/live-usb-discovery.md) is ready for the owner
   and remains unrun. [Phase 3 design](design/phase-3-appliance.md) covers
   identities, setup ordering, rollback and VM acceptance.
-- Independent work: develop signed artifact/manifest checks, offline package
-  and idempotent provisioning tests in an amd64 VM, and backup/restore tests;
+- Independent work: the [read-only signed artifact verifier](runbooks/offline-release-verification.md)
+  checks Ed25519 signatures, strict manifest metadata and SHA-256 integrity.
+  Next, build offline package and idempotent provisioning tests in an amd64
+  VM and backup/restore tests;
   design provider contracts with synthetic inputs; design namespace negative
   tests and packet-capture evidence using synthetic traffic only. Keep physical
   boot/delete confirmation, GPU/audio/remote, and fail-closed acceptance open.

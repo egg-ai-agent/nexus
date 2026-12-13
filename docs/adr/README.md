@@ -25,6 +25,7 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0017](0017-content-provider-boundary.md) | Proposed | Authorized content provider boundary |
 | [0018](0018-provider-independent-wireguard-import.md) | Proposed | Provider-independent WireGuard import |
 | [0019](0019-local-library-desktop-mode.md) | Proposed | Opt-in approved local library desktop mode |
+| [0020](0020-offline-release-verifier.md) | Proposed | Read-only offline release bundle verification |
 
 
 Use [template](TEMPLATE.md) for new decisions.

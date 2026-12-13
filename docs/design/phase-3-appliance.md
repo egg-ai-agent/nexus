@@ -2,8 +2,8 @@
 
 Follows [ADR-0001](../adr/0001-linux-appliance.md),
 [ADR-0008](../adr/0008-build-deployment.md), and
-[ADR-0010](../adr/0010-updates-recovery.md). This is design only, not an
-installer or an authorization to install on the target.
+[ADR-0010](../adr/0010-updates-recovery.md). This is not an installer or an
+authorization to install on the target.
 
 - **Install boundary:** Standard Ubuntu 24.04 LTS amd64 manual install first.
   A human verifies backup/restore, selects the internal disk by identity and
@@ -15,7 +15,9 @@ installer or an authorization to install on the target.
   bundle, checksums, and an SBOM. Verify signature, archive hashes, OS,
   architecture, space, and mixed-version compatibility before changing state.
   A preflight-only mode reports what would change; a dry run never enables
-  units, writes service configuration, or changes networking.
+  units, writes service configuration, or changes networking. The
+  [offline verifier](../runbooks/offline-release-verification.md) implements
+  signature and bundle-integrity checks only; host and install checks are pending.
 - **Runtime identities:** Core owns its SQLite database and socket in a
   private runtime directory. A dedicated viewer owns the Xorg graphical
   session and launches Electron as a user service; mpv runs under the same

@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ArrowLeft, Aperture, CircleHelp, Search as SearchIcon, Settings as Gear } from 'lucide-react';
 import type { Media, Playable, Scenario } from '@nexus/contracts';
-import { actionForKey, isDirection } from '@nexus/input';
+import { isDirection } from '@nexus/input';
 import { Detail, Home, MediaGrid, positionFor } from './components/Catalog';
 import type { Positions } from './components/Catalog';
 import { LibraryStatus, Search, Settings } from './components/Discovery';
 import { Player } from './components/Player';
+import { RemoteSettings } from './components/RemoteSettings';
+import { actionForRemoteKey, isPlainKey } from './remoteInput';
+import type { RemoteBindings } from './remoteInput';
 import { mockLibrary, playbackBlock } from './services/mock';
-import { moveFocus, useRestoreFocus } from './useFocus';
+import { moveFocus, selectFocusedControl, useRestoreFocus } from './useFocus';
 
 const tabs = [
   ['home', 'Home'], ['library', 'Library'], ['movies', 'Movies'], ['series', 'Series'],
@@ -28,6 +31,7 @@ export function App() {
   const [pointer, setPointer] = useState(false);
   const [positions, setPositions] = useState<Positions>({});
   const [filters, setFilters] = useState<Partial<Record<Tab, string>>>({});
+  const [remoteBindings, setRemoteBindings] = useState<RemoteBindings>({});
 
   const view = views[views.length - 1]!;
   const route = view.route;
@@ -110,14 +114,14 @@ export function App() {
 
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.altKey || event.metaKey) return;
-      const action = actionForKey(event.key);
+      if (!isPlainKey(event)) return;
+      const action = actionForRemoteKey(event.key, remoteBindings);
       if (action) setPointer(false);
       if (action && isDirection(action)) {
         event.preventDefault();
         moveFocus(action);
-      } else if (action === 'select' && event.repeat) {
-        event.preventDefault();
+      } else if (action === 'select') {
+        selectFocusedControl(event);
       } else if (!player && (action === 'back' || (event.key === 'Backspace' && route.kind !== 'search'))) {
         event.preventDefault();
         if (!event.repeat) back();
@@ -133,9 +137,9 @@ export function App() {
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
-  }, [back, catalogStatus, player, route.kind]);
+  }, [back, catalogStatus, player, remoteBindings, route.kind]);
 
-  if (player) return <div data-calm={calm} data-pointer={pointer} onPointerMove={() => setPointer(true)}><Player item={player} position={positionFor(player, positions)} onExit={exitPlayer} /></div>;
+  if (player) return <div data-calm={calm} data-pointer={pointer} onPointerMove={() => setPointer(true)}><Player item={player} position={positionFor(player, positions)} onExit={exitPlayer} bindings={remoteBindings} /></div>;
 
   return <div className="shell" data-calm={calm} data-pointer={pointer} onPointerMove={() => setPointer(true)}>
     <header className="topbar">
@@ -160,7 +164,9 @@ export function App() {
           positions={positions} onSelect={detail} onPlay={play} block={block} />
       </>}
       {route.kind === 'settings' && <Settings scenario={scenario} calm={calm} onCalm={() => setCalm(value => !value)}
-        onScenario={next => { if (next !== scenario) { setLoad({ status: 'loading' }); setScenario(next); } }} />}
+        onScenario={next => { if (next !== scenario) { setLoad({ status: 'loading' }); setScenario(next); } }}>
+        <RemoteSettings bindings={remoteBindings} onChange={setRemoteBindings} />
+      </Settings>}
       {route.kind !== 'settings' && route.kind !== 'detail' && catalogStatus !== 'ready' &&
         <LibraryStatus status={catalogStatus} onRetry={() => { setLoad({ status: 'loading' }); setRetry(value => value + 1); }}
           onSettings={() => open({ kind: 'settings' })} />}

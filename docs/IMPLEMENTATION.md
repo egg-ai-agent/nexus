@@ -124,6 +124,11 @@ The [synthetic tunnel lab](adr/0035-isolated-wireguard-packet-rehearsal.md)
 exercises a private WireGuard underlay with packet capture and failure
 injection. Neither makes a real peer or VPN connection.
 
+The TV renderer supports session-scoped aliases for directions, Select
+and Back while preserving default keyboard controls and text entry.
+These are software-only mappings; receiver compatibility, persistence
+across app restarts and paired phone input remain open (REM-01/02).
+
 [Run #45](https://github.com/egg-ai-agent/nexus/actions/runs/49140506593)
 passed the network lab (no unexpected IP frames during the synthetic
 capture) and the packaged graphical test (normal sandbox, final SQLite

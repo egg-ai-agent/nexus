@@ -40,3 +40,12 @@ export function moveFocus(direction: Direction) {
   const target = buttons.find(button => button.dataset.focus === next);
   if (target) focus(target);
 }
+
+export function selectFocusedControl(event: KeyboardEvent) {
+  // Let the browser activate the focused control for an ordinary Enter.
+  if (event.key === 'Enter' && !event.repeat) return;
+  event.preventDefault();
+  if (event.repeat) return;
+  const button = controls().find(control => control === document.activeElement);
+  button?.click();
+}

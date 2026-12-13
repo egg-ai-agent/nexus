@@ -1,8 +1,9 @@
 import { useEffect, useReducer } from 'react';
 import { Captions, FastForward, Headphones, Pause, Play, Rewind, Square, Volume2, VolumeX } from 'lucide-react';
 import type { Playable, PlaybackCommand } from '@nexus/contracts';
-import { actionForKey } from '@nexus/input';
 import { formatTime } from '@nexus/ui';
+import { actionForRemoteKey, isPlainKey } from '../remoteInput';
+import type { RemoteBindings } from '../remoteInput';
 import { bufferReady, commandPlayer, startPlayer, tick } from '../services/mock';
 import type { PlayerState } from '../services/mock';
 import { art } from './Catalog';
@@ -24,8 +25,8 @@ function isTransport(action: string): action is keyof typeof playerCommands {
   return Object.hasOwn(playerCommands, action);
 }
 
-export function Player({ item, position, onExit }: {
-  item: Playable; position: number; onExit: (position: number) => void;
+export function Player({ item, position, onExit, bindings }: {
+  item: Playable; position: number; onExit: (position: number) => void; bindings: RemoteBindings;
 }) {
   const [state, dispatch] = useReducer(update, undefined, () => startPlayer(item, position < item.duration ? position : 0));
 
@@ -42,8 +43,8 @@ export function Player({ item, position, onExit }: {
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) return;
-      const action = actionForKey(event.key);
+      if (!isPlainKey(event)) return;
+      const action = actionForRemoteKey(event.key, bindings);
       if (action === 'back' || event.key === 'Backspace') {
         event.preventDefault();
         if (!event.repeat) onExit(state.position);
@@ -56,7 +57,7 @@ export function Player({ item, position, onExit }: {
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onExit, state.position]);
+  }, [bindings, onExit, state.position]);
 
   useEffect(() => {
     if (state.phase === 'stopped') onExit(state.position);

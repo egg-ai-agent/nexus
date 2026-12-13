@@ -1,11 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { isDirection } from '@nexus/input';
 import type { LocalApi, LocalCommand, LocalSnapshot } from '../desktop/local-contract.mjs';
-import { moveFocus, useRestoreFocus } from './useFocus';
+import { RemoteSettings } from './components/RemoteSettings';
+import { actionForRemoteKey, isPlainKey } from './remoteInput';
+import type { RemoteBindings } from './remoteInput';
+import { moveFocus, selectFocusedControl, useRestoreFocus } from './useFocus';
 
 export function LocalLibrary({ api }: { api: LocalApi }) {
   const [state, setState] = useState<LocalSnapshot>();
   const [unavailable, setUnavailable] = useState(false);
   const [lastId, setLastId] = useState('');
+  const [remoteBindings, setRemoteBindings] = useState<RemoteBindings>({});
   const pending = useRef(false);
   const epoch = useRef(0);
   const active = state?.active ?? '';
@@ -54,19 +59,22 @@ export function LocalLibrary({ api }: { api: LocalApi }) {
   }, [api]);
 
   useEffect(() => {
-    const directions = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' } as const;
     function onKey(event: KeyboardEvent) {
-      if (event.key in directions) {
+      if (!isPlainKey(event)) return;
+      const action = actionForRemoteKey(event.key, remoteBindings);
+      if (action && isDirection(action)) {
         event.preventDefault();
-        moveFocus(directions[event.key as keyof typeof directions]);
-      } else if (event.key === 'Escape' && active) {
+        moveFocus(action);
+      } else if (action === 'select') {
+        selectFocusedControl(event);
+      } else if (action === 'back' && active) {
         event.preventDefault();
-        void command({ action: 'stop' });
+        if (!event.repeat) void command({ action: 'stop' });
       }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [active, command]);
+  }, [active, command, remoteBindings]);
 
   const current = state?.items.find(item => item.id === active);
   const audio = state?.tracks.filter(track => track.type === 'audio') ?? [];
@@ -85,6 +93,7 @@ export function LocalLibrary({ api }: { api: LocalApi }) {
         </button>;
       })}</div>
       : <p>No titles have been approved for this library.</p>)}
+    {state && !active && <RemoteSettings bindings={remoteBindings} onChange={setRemoteBindings} />}
     {state && active && <>
       <div className="control-row" aria-label="Playback controls">
         <button className="primary" data-focus="toggle" onClick={() => { void command({ action: 'toggle' }); }}>{state.paused ? 'Play' : 'Pause'}</button>

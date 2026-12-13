@@ -1,5 +1,6 @@
 import { Delete, RotateCcw, Search as SearchIcon } from 'lucide-react';
 import type { Media, Scenario } from '@nexus/contracts';
+import type { ReactNode } from 'react';
 import { MediaGrid } from './Catalog';
 import { vpnLabel } from '../services/mock';
 
@@ -41,8 +42,8 @@ const scenarios: { id: Scenario; label: string }[] = [
   { id: 'vpn-degraded', label: 'VPN degraded' }, { id: 'vpn-blocked', label: 'VPN blocked' },
 ];
 
-export function Settings({ scenario, onScenario, calm, onCalm }: {
-  scenario: Scenario; onScenario: (scenario: Scenario) => void; calm: boolean; onCalm: () => void;
+export function Settings({ scenario, onScenario, calm, onCalm, children }: {
+  scenario: Scenario; onScenario: (scenario: Scenario) => void; calm: boolean; onCalm: () => void; children: ReactNode;
 }) {
   return <section className="page">
     <h1>Settings</h1>
@@ -57,6 +58,7 @@ export function Settings({ scenario, onScenario, calm, onCalm }: {
         data-focus={`scenario-${option.id}`} aria-pressed={scenario === option.id}
         onClick={() => onScenario(option.id)}>{option.label}</button>)}</div>
     </section>
+    {children}
   </section>;
 }
 

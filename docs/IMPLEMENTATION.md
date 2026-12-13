@@ -155,7 +155,8 @@ Install/backup, recovery login, update/rollback, VPN setup and leak verification
   6 browser journeys, builds, lint, typecheck and both Electron checks.
   The [graphical viewer service renderer](runbooks/graphical-viewer-vm.md)
   provides a same-user unit for VM rehearsal. The dedicated Ubuntu
-  viewer-lifecycle CI job uses temporary user-manager links, a synthetic
+  [viewer-lifecycle CI job](https://github.com/egg-ai-agent/nexus/actions/runs/49131214324/job/151134516244)
+  passed on Ubuntu for `c3c19a1`. It uses temporary user-manager links, a synthetic
   graphical target, and a desktop protocol double to test the DISPLAY
   guard, session-bound shutdown, and the start-rate limit. It does not
   validate a real graphical login or the physical target. Next, rehearse

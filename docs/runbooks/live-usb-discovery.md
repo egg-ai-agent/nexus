@@ -13,7 +13,8 @@ environment. This run does not authorize installation or partition changes.
    against Ubuntu's authenticated checksum list. Use an already prepared,
    dedicated live USB; preparing one overwrites that USB and is a separate
    owner action. Unplug other removable drives.
-3. Use the firmware's one-time boot menu and choose the USB’s UEFI entry.
+3. Follow [Ubuntu's live-session guide](https://ubuntu.com/tutorials/try-ubuntu-before-you-install)
+   for the boot menu and choose the USB’s UEFI entry.
    Do not change SATA mode, Secure Boot, or permanent boot order just to make
    the test pass. Choose **Try Ubuntu**, never **Install Ubuntu**.
 4. Do not open internal volumes in the file manager, run repair tools, change

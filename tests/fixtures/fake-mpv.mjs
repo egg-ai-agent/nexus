@@ -9,6 +9,8 @@ let position = Number(start?.slice('--start='.length) ?? 0);
 let mode;
 let waiting;
 let playingSince;
+let selectedAudio = 1;
+let selectedSubtitle = 1;
 const currentPosition = () => playingSince === undefined ? position : position + (Date.now() - playingSince) / 1000;
 const send = message => ipc.write(JSON.stringify(message) + '\n');
 const reply = (request_id, data) => send({ request_id, error: 'success', data });
@@ -36,6 +38,12 @@ for await (const line of createInterface({ input: ipc })) {
     case 'get_property':
       if (parameter === 'video-format') reply(request_id, 'h264');
       else if (parameter === 'video-params') reply(request_id, { w: mode === 'wrong-video' ? 1280 : 1920, h: 1080 });
+      else if (parameter === 'track-list') reply(request_id, [
+        { id: 1, type: 'video' },
+        { id: 1, type: 'audio', title: 'Main', selected: selectedAudio === 1 },
+        { id: 2, type: 'audio', title: 'Commentary', selected: selectedAudio === 2 },
+        { id: 1, type: 'sub', lang: 'en', selected: selectedSubtitle === 1 },
+      ]);
       else if (mode === 'oversized') ipc.write('x'.repeat(16_385));
       else if (mode === 'reverse-replies') waiting = request_id;
       else reply(request_id, currentPosition());
@@ -47,7 +55,9 @@ for await (const line of createInterface({ input: ipc })) {
       if (waiting !== undefined) { reply(waiting, position); waiting = undefined; }
       break;
     case 'set_property':
-      if (!['pause', 'aid', 'sid'].includes(parameter)) throw new Error('Unexpected property');
+      if (!['pause', 'aid', 'sid', 'volume', 'fullscreen'].includes(parameter)) throw new Error('Unexpected property');
+      if (parameter === 'aid') selectedAudio = argument;
+      if (parameter === 'sid') selectedSubtitle = argument;
       if (['smoke', 'wrong-video'].includes(mode) && parameter === 'pause') {
         position = currentPosition();
         playingSince = argument ? undefined : Date.now();

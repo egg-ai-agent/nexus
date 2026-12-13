@@ -4,6 +4,7 @@ import * as path from 'node:path';
 import * as stream from 'node:stream';
 import { z } from 'zod';
 import { connectMpv } from './mpv-ipc.mjs';
+import type { Track } from './local-contract.mjs';
 
 const maxMediaMs = 7 * 24 * 60 * 60 * 1000;
 const mediaTime = z.number().int().min(0).max(maxMediaMs);
@@ -122,6 +123,14 @@ export async function openLocalMpv(input: unknown, launch: Launch = launchChild)
       const { w: width, h: height } = z.object({ w: z.number().int().positive(), h: z.number().int().positive() }).parse(geometry);
       return { format: z.string().min(1).max(64).parse(format), width, height };
     },
+    async readTracks(): Promise<Track[]> {
+      const track = z.object({
+        id: z.number().int().positive(), type: z.string(), title: z.string().max(256).optional(),
+        lang: z.string().max(64).optional(), selected: z.boolean().optional(),
+      });
+      const list = z.array(track).max(256).parse(await send(['get_property', 'track-list']));
+      return list.flatMap<Track>(({ type, ...data }) => type === 'audio' || type === 'sub' ? [{ ...data, type }] : []);
+    },
     async setPaused(value: unknown): Promise<void> {
       await send(['set_property', 'pause', z.boolean().parse(value)]);
     },
@@ -133,6 +142,12 @@ export async function openLocalMpv(input: unknown, launch: Launch = launchChild)
     },
     async setSubtitleTrack(track: unknown): Promise<void> {
       await send(['set_property', 'sid', trackId.parse(track)]);
+    },
+    async setVolume(value: unknown): Promise<void> {
+      await send(['set_property', 'volume', z.number().int().min(0).max(100).parse(value)]);
+    },
+    async setFullscreen(value: unknown): Promise<void> {
+      await send(['set_property', 'fullscreen', z.boolean().parse(value)]);
     },
     async stop(): Promise<void> {
       if (!closing) exit = 'stopped';

@@ -7,5 +7,5 @@
     "outDir": "dist/native-smoke",
     "noEmit": false
   },
-  "include": ["tools/native-smoke.mts"]
+  "include": ["tools/native-smoke.mts", "tools/local-tv.mts"]
 }

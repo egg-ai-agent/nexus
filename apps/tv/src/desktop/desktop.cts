@@ -9,6 +9,8 @@ const origin = `${scheme}://tv`;
 const entry = `${origin}/`;
 const partition = 'nexus-demo'; // No "persist:" prefix; no cookies/profile carry over.
 const verifySandbox = process.argv.includes('--verify-sandbox');
+const localLibrary = process.argv.includes('--local-library');
+const verifyLocal = process.argv.includes('--verify-local-library');
 const mime = new Map([
   ['.html', 'text/html; charset=utf-8'],
   ['.js', 'text/javascript; charset=utf-8'],
@@ -64,6 +66,11 @@ function checkSandbox(window: Electron.BrowserWindow) {
 
 async function start() {
   if (app.commandLine.hasSwitch('no-sandbox')) throw new Error('Electron sandbox cannot be disabled');
+  if (localLibrary && verifySandbox) throw new Error('Choose only one desktop startup mode');
+  if (verifyLocal && !localLibrary) throw new Error('Local verification requires a library');
+  const bootstrap = localLibrary
+    ? await (await import('./local-bootstrap.mjs')).readLocalBootstrap()
+    : undefined;
   const demo = session.fromPartition(partition);
   demo.setPermissionCheckHandler(() => false);
   demo.setPermissionRequestHandler((_contents, _permission, respond) => respond(false));
@@ -78,6 +85,7 @@ async function start() {
       session: demo, sandbox: true, contextIsolation: true, nodeIntegration: false,
       webSecurity: true, webviewTag: false, devTools: false,
       ...(verifySandbox ? { preload: path.join(__dirname, 'verify-sandbox.cjs') } : {}),
+      ...(localLibrary ? { preload: path.join(__dirname, 'local-preload.cjs') } : {}),
     },
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
@@ -85,8 +93,60 @@ async function start() {
   window.webContents.on('will-redirect', event => event.preventDefault());
   window.webContents.on('will-attach-webview', event => event.preventDefault());
 
+  if (localLibrary) {
+    const { createLocalController } = await import('./local-controller.mjs');
+    const controller = await createLocalController(bootstrap, () => {
+      if (!window.isDestroyed()) {
+        window.show();
+        window.focus();
+      }
+    });
+    function isViewer(event: Electron.IpcMainInvokeEvent) {
+      return !window.isDestroyed() && event.sender === window.webContents
+        && event.senderFrame === window.webContents.mainFrame && event.senderFrame?.url === entry;
+    }
+    ipcMain.handle('nexus:local:snapshot', event => isViewer(event) ? controller.snapshot() : null);
+    ipcMain.handle('nexus:local:command', (event, command: unknown) => isViewer(event) ? controller.command(command) : null);
+    app.once('before-quit', event => {
+      event.preventDefault();
+      ipcMain.removeHandler('nexus:local:snapshot');
+      ipcMain.removeHandler('nexus:local:command');
+      void controller.close().then(() => app.quit(), () => app.exit(1));
+    });
+  }
+
   const sandbox = verifySandbox ? checkSandbox(window) : undefined;
   await window.loadURL(entry);
+  if (verifyLocal) {
+    const verified = await window.webContents.executeJavaScript(`
+      (async () => {
+        const deadline = Date.now() + 12000;
+        async function until(check) {
+          while (Date.now() < deadline) {
+            const result = check();
+            if (result) return result;
+            await new Promise(resolve => setTimeout(resolve, 30));
+          }
+          throw new Error('Local verification timed out');
+        }
+        if (typeof process !== 'undefined' || typeof require !== 'undefined') return false;
+        const bridge = window.nexusLocal;
+        if (!bridge || Object.keys(bridge).sort().join(',') !== 'command,snapshot') return false;
+        const state = await bridge.snapshot();
+        if (!state.items.length || state.items.some(item => Object.keys(item).sort().join(',') !== 'durationMs,id,title')) return false;
+        const tile = await until(() => document.querySelector('[data-focus^="media-"]'));
+        tile.click();
+        await until(() => document.querySelector('[data-focus="stop"]'));
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        await until(() => document.activeElement?.dataset?.focus === tile.dataset.focus);
+        return !document.querySelector('[role="alert"]');
+      })()
+    `);
+    if (!verified) throw new Error('Local library verification failed');
+    console.log('Local desktop smoke: sandboxed bridge, approved playback and tile focus restoration.');
+    app.quit();
+    return;
+  }
   if (!sandbox) {
     window.show();
     return;
@@ -118,7 +178,7 @@ async function start() {
 }
 
 app.whenReady().then(start).catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : 'Nexus failed to start');
+  console.error(localLibrary ? 'Nexus local library failed to start' : error instanceof Error ? error.message : 'Nexus failed to start');
   app.exit(1);
 });
 app.on('window-all-closed', () => app.quit());

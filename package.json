@@ -19,7 +19,9 @@
     "start": "electron apps/tv",
     "test:e2e": "playwright test",
     "verify:desktop": "electron apps/tv --verify-sandbox",
-    "verify:native": "tsc -p tsconfig.native-smoke.json && node dist/native-smoke/tools/native-smoke.mjs"
+    "verify:native": "tsc -p tsconfig.native-smoke.json && node dist/native-smoke/tools/native-smoke.mjs",
+    "start:local": "npm run build && tsc -p tsconfig.native-smoke.json && node dist/native-smoke/tools/local-tv.mjs",
+    "verify:local-desktop": "tsc -p tsconfig.native-smoke.json && node tools/verify-local-desktop.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

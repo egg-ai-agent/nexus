@@ -177,3 +177,9 @@ See [Phase 3 appliance provisioning](design/phase-3-appliance.md),
 authorized content discovery, import and transfer, and [ADR-0018](adr/0018-provider-independent-wireguard-import.md)
 for vendor-neutral profile import. These are proposed boundaries, not enabled
 features or evidence that the Phase 4 isolation gate passed.
+
+The current Phase 2 [local desktop mode](runbooks/local-library.md) is an
+opt-in, same-user supervisor path with an approved manifest, SQLite and a
+private inherited descriptor. The mock build path cannot invoke it. See
+[ADR-0019](adr/0019-local-library-desktop-mode.md) for the trust boundary and
+the distinction from Phase 3's proposed cross-account appliance handoff.

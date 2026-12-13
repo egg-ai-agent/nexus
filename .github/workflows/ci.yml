@@ -30,6 +30,7 @@ jobs:
           sudo chown root:root node_modules/electron/dist/chrome-sandbox
           sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
       - run: xvfb-run -a npm run verify:desktop
+      - run: xvfb-run -a npm run verify:local-desktop
 
   native-playback:
     runs-on: ubuntu-24.04

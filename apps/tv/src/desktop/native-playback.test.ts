@@ -10,6 +10,7 @@ import { createPlaybackCoordinator } from '../../../../services/core/src/playbac
 import { verifyNativePlayback } from '../../../../tools/native-smoke.mjs';
 import { openLocalMpv } from './mpv.mjs';
 import { startNativePlayback } from './native-playback.mjs';
+import { createLocalController } from './local-controller.mjs';
 
 const fakeMpv = fileURLToPath(new URL('../../../../tests/fixtures/fake-mpv.mjs', import.meta.url));
 const mediaId = 'original-clip';
@@ -147,5 +148,56 @@ describe('PLAY-01 / PLAY-02 Core and native playback lifecycle', () => {
         .rejects.toThrow(/inside the fixture directory/);
     }
     expect(launch).not.toHaveBeenCalled();
+  });
+
+  it('plays only IDs from approved roots, selects native tracks and restores desktop focus', async () => {
+    const file = 'normal.mp4';
+    await writeFile(join(directory, file), 'protocol test placeholder');
+    const restoreFocus = vi.fn();
+    const controller = await createLocalController({
+      core: core(), positions: {},
+      library: {
+        executable: '/trusted/mpv', roots: { main: directory },
+        items: [{ id: mediaId, title: 'Approved clip', root: 'main', file, durationMs }],
+      },
+    }, restoreFocus, options => startNativePlayback(options, openPlayer));
+    try {
+      expect(await controller.command({ action: 'play', id: mediaId, path: '/unapproved.mp4' }))
+        .toMatchObject({ active: null });
+      expect(await controller.command({ action: 'play', id: mediaId }))
+        .toMatchObject({ active: mediaId, paused: false, tracks: expect.arrayContaining([{ id: 1, title: 'Main', type: 'audio', selected: true }]) });
+      expect(await controller.command({ action: 'audio', id: 2 })).toMatchObject({
+        tracks: expect.arrayContaining([{ id: 2, title: 'Commentary', type: 'audio', selected: true }]),
+      });
+      expect(await controller.command({ action: 'subtitle', id: 'no' })).toMatchObject({
+        tracks: expect.arrayContaining([{ id: 1, lang: 'en', type: 'sub', selected: false }]),
+      });
+      await controller.command({ action: 'seek', delta: 10_000 });
+      expect(await controller.command({ action: 'stop' })).toMatchObject({ active: null, positions: { [mediaId]: 10_000 } });
+      expect(restoreFocus).toHaveBeenCalledTimes(1);
+    } finally {
+      await controller.close();
+    }
+  });
+
+  it('redacts an approved entry whose file is replaced with an outside symlink', async () => {
+    const root = join(directory, 'approved');
+    await mkdir(root);
+    await writeFile(join(directory, 'outside.mp4'), 'outside');
+    await symlink(join(directory, 'outside.mp4'), join(root, 'alias.mp4'));
+    const controller = await createLocalController({
+      core: core(), positions: {},
+      library: {
+        executable: '/trusted/mpv', roots: { main: root },
+        items: [{ id: mediaId, title: 'Approved clip', root: 'main', file: 'alias.mp4', durationMs }],
+      },
+    }, () => {}, options => startNativePlayback(options, openPlayer));
+    try {
+      expect(await controller.command({ action: 'play', id: mediaId })).toMatchObject({
+        active: null, error: 'The playback request failed. Check that this approved file and mpv are available.',
+      });
+    } finally {
+      await controller.close();
+    }
   });
 });

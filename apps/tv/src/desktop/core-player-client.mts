@@ -17,7 +17,10 @@ const lease = z.object({
   resumeMs: timeMs,
   durationMs: timeMs.min(1),
 }).refine(value => value.resumeMs <= value.durationMs);
-const saved = z.object({ status: z.literal('saved') });
+const saved = z.object({
+  status: z.literal('saved'),
+  progress: z.object({ positionMs: timeMs, watched: z.boolean() }),
+});
 
 type Pending = {
   resolve: (value: unknown) => void;
@@ -102,9 +105,11 @@ export async function openCorePlayerClient(input: unknown) {
       return result.data;
     },
     async report(report: { sessionId: string; sequence: number; positionMs: number; kind: 'checkpoint' | 'stop' }) {
-      if (!saved.safeParse(await request({ operation: 'report', report })).success) {
+      const result = saved.safeParse(await request({ operation: 'report', report }));
+      if (!result.success) {
         throw new Error('Core did not save playback progress');
       }
+      return result.data.progress;
     },
   };
 }

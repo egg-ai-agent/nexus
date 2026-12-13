@@ -29,13 +29,14 @@ export async function startNativePlayback(options: Options, openPlayer = openLoc
   let timer: NodeJS.Timeout | undefined;
   let checkpoint = Promise.resolve();
   let finalizing = false;
+  let progress: { positionMs: number; watched: boolean } | undefined;
   const controls = new Set<Promise<void>>();
   let resolveFinished!: (completion: Completion) => void;
   const finished = new Promise<Completion>(resolve => { resolveFinished = resolve; });
 
   async function save(kind: 'checkpoint' | 'stop', positionMs: number) {
     const bounded = Math.min(positionMs, lease.durationMs);
-    await client.report({ kind, positionMs: bounded, sequence: sequence + 1, sessionId: lease.sessionId });
+    progress = await client.report({ kind, positionMs: bounded, sequence: sequence + 1, sessionId: lease.sessionId });
     sequence++;
   }
 
@@ -98,11 +99,15 @@ export async function startNativePlayback(options: Options, openPlayer = openLoc
   return {
     finished,
     readPosition: native.readPosition,
+    readTracks: native.readTracks,
+    savedResume: () => progress && (progress.watched ? 0 : progress.positionMs),
     readVideoInfo: native.readVideoInfo,
     setPaused: control(native.setPaused),
     seekTo: control(native.seekTo),
     setAudioTrack: control(native.setAudioTrack),
     setSubtitleTrack: control(native.setSubtitleTrack),
+    setVolume: control(native.setVolume),
+    setFullscreen: control(native.setFullscreen),
     stop: () => finalize('stopped'),
   };
 }

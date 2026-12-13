@@ -1,7 +1,7 @@
 import { constants } from 'node:fs';
 import { copyFile, mkdir, opendir, realpath, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { readDebianMetadata, releaseDependencyLockSchema } from './preflight.mjs';
+import { maxDependencyLockBytes, readDebianMetadata, releaseDependencyLockSchema } from './preflight.mjs';
 import { maxReleaseArtifacts, releaseArtifactName } from './verify.mjs';
 
 class ArchiveError extends Error {}
@@ -42,10 +42,12 @@ export async function prepareViewerArchives(
     schemaVersion: 1,
     archives: Object.fromEntries(names.map(name => [name, inventory.get(name)!.metadata])),
   });
+  const lockBytes = Buffer.from(JSON.stringify(lock, null, 2) + '\n');
+  if (lockBytes.length > maxDependencyLockBytes) throw new ArchiveError('Dependency lock exceeds the release byte limit');
   await mkdir(output, { mode: 0o700 });
   try {
     for (const name of names) await copyFile(inventory.get(name)!.source, join(output, name), constants.COPYFILE_EXCL);
-    await writeFile(join(output, 'dependency-lock.json'), JSON.stringify(lock, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
+    await writeFile(join(output, 'dependency-lock.json'), lockBytes, { flag: 'wx', mode: 0o600 });
   } catch (error) {
     await rm(output, { recursive: true, force: true });
     throw error;

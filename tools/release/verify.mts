@@ -8,7 +8,7 @@ import { z } from 'zod';
 const manifestName = 'manifest.json';
 const signatureName = 'manifest.sig';
 const maxArtifactBytes = 8 * 1024 ** 3;
-export const maxReleaseArtifacts = 256;
+export const maxReleaseArtifacts = 320;
 export const releaseVersion = z.string().max(80).regex(/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?(?:\+[a-zA-Z0-9.-]+)?$/);
 export const releaseArtifactName = z.string().regex(/^[a-z0-9][a-z0-9._+-]{0,127}$/).refine(name =>
   name !== manifestName && name !== signatureName && !name.includes('..'));

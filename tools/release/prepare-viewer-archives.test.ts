@@ -1,8 +1,11 @@
+import { generateKeyPairSync, sign } from 'node:crypto';
 import { lstat, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { prepareViewerArchives } from './prepare-viewer-archives.mjs';
+import { renderReleaseManifest } from './render-manifest.mjs';
+import { verifyReleaseBundle } from './verify.mjs';
 
 const viewer = { package: 'nexus-local-viewer', version: '0.1.0-ci1', architecture: 'amd64' } as const;
 const dependency = { package: 'viewer-test-dependency', version: '2:1.0~rc1', architecture: 'all' } as const;
@@ -47,6 +50,23 @@ describe('INST-01 / UPD-01 offline archive inventory', () => {
     await writeFile(join(source, 'another-viewer.deb'), JSON.stringify({ ...viewer, version: '0.1.0-ci2' }));
     await expect(prepareViewerArchives({ source, output }, readFixtureMetadata)).rejects.toThrow(/unique release packages/);
     await expect(lstat(output)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+
+  it('prepares, authors and verifies an inventory with the observed Noble package count', async () => {
+    for (let index = 0; index < 266; index++) {
+      const pkg = { ...dependency, package: `noble-fixture-${index}` };
+      await writeFile(join(source, `${pkg.package}.deb`), JSON.stringify(pkg));
+    }
+    await expect(prepareViewerArchives({ source, output }, readFixtureMetadata)).resolves.toMatchObject({ packages: 268 });
+    // This placeholder SBOM and key are for the manifest envelope test only.
+    await writeFile(join(output, 'sbom.json'), '{}');
+    const manifest = await renderReleaseManifest({ directory: output, version: viewer.version });
+    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+    const trust = join(root, 'trusted.pem');
+    await writeFile(trust, publicKey.export({ type: 'spki', format: 'pem' }));
+    await writeFile(join(output, 'manifest.json'), manifest);
+    await writeFile(join(output, 'manifest.sig'), sign(null, Buffer.from(manifest), privateKey));
+    await expect(verifyReleaseBundle(output, trust)).resolves.toMatchObject({ verifiedArtifacts: 270 });
   });
 
   it('rejects archive links and inventories without the viewer', async () => {

@@ -22,6 +22,13 @@ duplicate package names and architectures outside amd64/all. Keep baseline
 and test evidence separate from the release artifact directory; the lock is
 not signed and does not replace the SBOM or signed manifest.
 
+[The first complete download](https://github.com/egg-ai-agent/nexus/actions/runs/49134527162)
+contained 268 archives, more than the previous 256 total-artifact limit.
+Set the common preparation, authoring, and verification ceiling to 320
+artifacts (including lock and SBOM). The 128 KiB manifest and lock read
+limits and per-artifact size and digest verification are unchanged. This
+is a compatible expansion of the version 1 inventory, not a format change.
+
 In a second disposable container with networking disabled and APT sources
 disabled, first require that the viewer alone cannot resolve, then install
 only the prepared archives. Check the exact installed versions, the

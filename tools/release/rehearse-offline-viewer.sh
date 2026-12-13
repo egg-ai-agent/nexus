@@ -62,7 +62,7 @@ phase='archive inventory'
 if ! npm run --silent prepare:viewer-archives -- "$scratch/downloads" "$scratch/artifacts" > "$scratch/inventory.log" 2>&1; then
   cat "$scratch/inventory.log"
   count=$(find "$scratch/downloads" -maxdepth 1 -name '*.deb' -type f -printf . | wc -c)
-  reason=$(grep -E '^(Too many Debian archives|Download directory must|Cannot read an amd64|A Debian package has no safe|Archive names must identify unique|The amd64 Nexus viewer archive|Cannot prepare the archive inventory)' "$scratch/inventory.log" | tail -n 1 || true)
+  reason=$(grep -E '^(Too many Debian archives|Download directory must|Cannot read an amd64|A Debian package has no safe|Archive names must identify unique|The amd64 Nexus viewer archive|Dependency lock exceeds|Cannot prepare the archive inventory)' "$scratch/inventory.log" | tail -n 1 || true)
   printf '::error title=Offline archive inventory::%s archives. %s\n' "$count" "${reason:-See the inventory command output.}" >&2
   exit 1
 fi

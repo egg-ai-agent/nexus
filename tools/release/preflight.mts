@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { inspectReleaseBundle } from './verify.mjs';
 
 const exec = promisify(execFile);
+export const maxDependencyLockBytes = 128 * 1024;
 const packageMetadata = z.object({
   package: z.string().regex(/^[a-z0-9][a-z0-9+.-]{1,127}$/),
   version: z.string().regex(/^(?:[0-9]+:)?[0-9][a-zA-Z0-9.+~:-]{0,126}$/),
@@ -111,7 +112,7 @@ export async function inspectProvisioningInputs(
   if (available < required) throw new PreflightError('Insufficient space for signed artifacts in staging');
 
   const lockFile = manifest.artifacts.find(file => file.role === 'dependency-lock')!;
-  const lockBytes = await readBounded(join(root, lockFile.name), 128 * 1024);
+  const lockBytes = await readBounded(join(root, lockFile.name), maxDependencyLockBytes);
   if (lockBytes.length !== lockFile.bytes || createHash('sha256').update(lockBytes).digest('hex') !== lockFile.sha256) {
     throw new PreflightError('Verified dependency lock changed before preflight');
   }

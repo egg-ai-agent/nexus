@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { opendir, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
-import { releaseDependencyLockSchema } from './preflight.mjs';
+import { maxDependencyLockBytes, releaseDependencyLockSchema } from './preflight.mjs';
 import {
   fingerprintReleaseArtifact, maxReleaseArtifacts, readReleaseFile,
   releaseArtifactName, releaseManifestSchema, releaseVersion,
@@ -36,7 +36,7 @@ export async function renderReleaseManifest(input: { directory: string; version:
     throw new ManifestError('At least one Debian archive, the dependency lock and the SBOM are required');
   }
 
-  const lockBytes = await readReleaseFile(join(root, lockName), 128 * 1024);
+  const lockBytes = await readReleaseFile(join(root, lockName), maxDependencyLockBytes);
   const sbomBytes = await readReleaseFile(join(root, sbomName), 16 * 1024 * 1024);
   const lock = releaseDependencyLockSchema.safeParse(decodeMetadata(lockBytes, lockName));
   if (!lock.success) throw new ManifestError('Invalid dependency lock');

@@ -124,6 +124,13 @@ The [synthetic tunnel lab](adr/0035-isolated-wireguard-packet-rehearsal.md)
 exercises a private WireGuard underlay with packet capture and failure
 injection. Neither makes a real peer or VPN connection.
 
+[Run #45](https://github.com/egg-ai-agent/nexus/actions/runs/49140506593)
+passed the network lab (no unexpected IP frames during the synthetic
+capture) and the packaged graphical test (normal sandbox, final SQLite
+checkpoint, automatic restart and resume after an injected crash). It
+did not pass the UEFI unlock check. Local verification passed 161 unit
+and integration tests (4 Linux-only skipped) and all 6 browser journeys.
+
 ## Release checklist
 
 - [ ] BootGuard VM and physical acceptance passed, with encrypted layout, locked boot, authenticated recovery and policy-preserving rollback.

@@ -28,7 +28,8 @@ for applet in sh mount umount mkdir sleep readlink stat; do ln -s busybox "$tree
 copy_program "$(command -v cryptsetup)" sbin/cryptsetup
 copy_program "$(command -v kmod)" bin/kmod
 ln -s kmod "$tree/bin/modprobe"
-drivers=(virtio_pci virtio_blk xhci_pci usb_storage sd_mod dm_crypt aes_generic xts vfat nls_cp437 nls_iso8859-1)
+ln -s ../bin/kmod "$tree/sbin/modprobe"
+drivers=(virtio_pci virtio_blk xhci_pci usb_storage sd_mod dm_crypt aes_generic ecb xts vfat nls_cp437 nls_iso8859-1)
 for driver in "${drivers[@]}"; do
   dependencies=$(modprobe --set-version "$release" --show-depends "$driver")
   while read -r operation module _; do
@@ -53,7 +54,9 @@ install -m 0755 "$source_dir/uefi-fixture-init.sh" "$tree/init"
 truncate -s 64M root.img
 head -c 32 /dev/urandom > valid.key
 head -c 32 /dev/urandom > wrong.key
-cryptsetup luksFormat --type luks2 --batch-mode --iter-time 250 --key-file valid.key root.img
+# This test-only KDF profile fits the guest's deliberately small RAM budget.
+cryptsetup luksFormat --type luks2 --batch-mode --iter-time 250 --pbkdf-memory 32768 \
+  --pbkdf-parallel 1 --key-file valid.key root.img
 cryptsetup luksUUID root.img > "$tree/etc/bootguard-root.uuid"
 for medium in valid wrong; do
   truncate -s 8M "$medium.img"

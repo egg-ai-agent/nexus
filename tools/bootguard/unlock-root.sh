@@ -43,7 +43,12 @@ try_usb() {
             --keyfile-size 32 "$root" nexus-root >/dev/null 2>&1; then
             accepted=0
         else
-            printf '%s\n' 'USB KEY NOT ACCEPTED'
+            status=$?
+            if [ "$status" -eq 2 ]; then
+                printf '%s\n' 'USB KEY NOT ACCEPTED'
+            else
+                printf 'SYSTEM VOLUME UNAVAILABLE (cryptsetup status %s)\n' "$status"
+            fi
         fi
     fi
     # Failure to release the key medium must not hand off an unlocked boot.

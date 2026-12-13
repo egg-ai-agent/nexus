@@ -2,11 +2,13 @@ import { spawn } from 'node:child_process';
 import { lstat, open, readFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Duplex } from 'node:stream';
 import { z } from 'zod';
 import { libraryConfig, openApprovedLibrary } from '../apps/tv/src/desktop/approved-library.mjs';
 import { openProgressStore } from '../services/core/src/persistence/progress.js';
 import { openPlaybackBridge } from '../services/core/src/playback/bridge.js';
 import { createPlaybackCoordinator } from '../services/core/src/playback/session.js';
+import { superviseDesktop } from './desktop-supervisor.mjs';
 
 async function run(configPath: string, verify: boolean) {
   const manifest = await open(configPath, 'r');
@@ -49,20 +51,19 @@ async function run(configPath: string, verify: boolean) {
         shell: false,
       });
       const handoff = desktop.stdio[3];
-      if (!handoff || !('write' in handoff)) {
+      if (!(handoff instanceof Duplex)) {
+        desktop.on('error', () => {});
         desktop.kill();
         throw new Error('Desktop bootstrap channel is unavailable');
       }
-      handoff.on('error', () => desktop.kill());
-      handoff.end(JSON.stringify({ library: config.library, positions, core: { path: bridge.path, token: bridge.token } }));
-      const shutdown = () => { desktop.kill(); };
+      const cancellation = new AbortController();
+      const shutdown = () => cancellation.abort();
       process.on('SIGINT', shutdown);
       process.on('SIGTERM', shutdown);
       try {
-        return await new Promise<number>((resolve, reject) => {
-          desktop.once('error', reject);
-          desktop.once('close', code => resolve(code ?? 1));
-        });
+        return await superviseDesktop(desktop, handoff, {
+          library: config.library, positions, core: { path: bridge.path, token: bridge.token },
+        }, { signal: cancellation.signal });
       } finally {
         process.off('SIGINT', shutdown);
         process.off('SIGTERM', shutdown);

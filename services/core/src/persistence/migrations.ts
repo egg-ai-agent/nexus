@@ -21,11 +21,25 @@ const migrations = [
   `,
 ];
 
+function readIdentity(database: DatabaseSync) {
+  return {
+    identity: identitySchema.parse(database.prepare('PRAGMA application_id').get()).application_id,
+    version: versionSchema.parse(database.prepare('PRAGMA user_version').get()).user_version,
+  };
+}
+
+export function checkExistingSchema(database: DatabaseSync) {
+  const { identity, version } = readIdentity(database);
+  if (identity !== applicationId || version === 0 || version > migrations.length) {
+    throw new Error('Unsupported Nexus database schema');
+  }
+  return version;
+}
+
 export function migrate(database: DatabaseSync): void {
   database.exec('BEGIN IMMEDIATE');
   try {
-    const identity = identitySchema.parse(database.prepare('PRAGMA application_id').get()).application_id;
-    const version = versionSchema.parse(database.prepare('PRAGMA user_version').get()).user_version;
+    const { identity, version } = readIdentity(database);
 
     if (identity !== applicationId) {
       const schemaEntry = database.prepare('SELECT 1 FROM sqlite_schema LIMIT 1').get();

@@ -68,7 +68,7 @@ async function start() {
   if (app.commandLine.hasSwitch('no-sandbox')) throw new Error('Electron sandbox cannot be disabled');
   if (localLibrary && verifySandbox) throw new Error('Choose only one desktop startup mode');
   if (verifyLocal && !localLibrary) throw new Error('Local verification requires a library');
-  const bootstrap = localLibrary
+  const supervisor = localLibrary
     ? await (await import('./local-bootstrap.mjs')).readLocalBootstrap()
     : undefined;
   const demo = session.fromPartition(partition);
@@ -95,7 +95,7 @@ async function start() {
 
   if (localLibrary) {
     const { createLocalController } = await import('./local-controller.mjs');
-    const controller = await createLocalController(bootstrap, () => {
+    const controller = await createLocalController(supervisor?.bootstrap, () => {
       if (!window.isDestroyed()) {
         window.show();
         window.focus();
@@ -107,16 +107,42 @@ async function start() {
     }
     ipcMain.handle('nexus:local:snapshot', event => isViewer(event) ? controller.snapshot() : null);
     ipcMain.handle('nexus:local:command', (event, command: unknown) => isViewer(event) ? controller.command(command) : null);
-    app.once('before-quit', event => {
+    let closing = false;
+    let closed = false;
+    app.on('before-quit', event => {
+      if (closed) return;
       event.preventDefault();
+      if (closing) return;
+      closing = true;
       ipcMain.removeHandler('nexus:local:snapshot');
       ipcMain.removeHandler('nexus:local:command');
-      void controller.close().then(() => app.quit(), () => app.exit(1));
+      void controller.close().then(() => {
+        closed = true;
+        supervisor?.close();
+        app.quit();
+      }, () => app.exit(1));
     });
   }
 
   const sandbox = verifySandbox ? checkSandbox(window) : undefined;
   await window.loadURL(entry);
+  if (supervisor) {
+    const initialized = await window.webContents.executeJavaScript(`
+      (async () => {
+        const deadline = Date.now() + 6000;
+        while (Date.now() < deadline) {
+          if (document.querySelector('main') && typeof window.nexusLocal?.snapshot === 'function') {
+            const state = await window.nexusLocal.snapshot();
+            return Array.isArray(state?.items);
+          }
+          await new Promise(resolve => setTimeout(resolve, 30));
+        }
+        return false;
+      })()
+    `);
+    if (!initialized) throw new Error('Local library did not initialize');
+    if (!supervisor.start(() => app.quit())) return;
+  }
   if (verifyLocal) {
     const verified = await window.webContents.executeJavaScript(`
       (async () => {

@@ -7,5 +7,5 @@
     "outDir": "dist/release",
     "noEmit": false
   },
-  "include": ["tools/release/preflight.mts"]
+  "include": ["tools/release/preflight.mts", "tools/release/plan.mts", "tools/release/stage.mts", "tools/release/render-manifest.mts", "tools/release/build-viewer-deb.mts", "tools/release/prepare-viewer-archives.mts"]
 }

@@ -27,6 +27,15 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0019](0019-local-library-desktop-mode.md) | Proposed | Opt-in approved local library desktop mode |
 | [0020](0020-offline-release-verifier.md) | Proposed | Read-only offline release bundle verification |
 | [0021](0021-readonly-provisioning-preflight.md) | Proposed | Read-only provisioning host and archive preflight |
+| [0022](0022-offline-apt-simulation.md) | Proposed | Offline APT dependency simulation |
+| [0023](0023-verified-release-staging.md) | Proposed | Verified release staging |
+| [0024](0024-sqlite-rollback-snapshots.md) | Proposed | Consistent SQLite rollback snapshots |
+| [0025](0025-desktop-supervisor-lifecycle.md) | Proposed | Bounded desktop supervisor lifecycle |
+| [0026](0026-graphical-viewer-user-unit.md) | Proposed | Graphical viewer user unit for rehearsal |
+| [0027](0027-offline-release-manifest-authoring.md) | Proposed | Offline release manifest authoring |
+| [0028](0028-amd64-viewer-package.md) | Proposed | Unsigned amd64 viewer package rehearsal |
+| [0029](0029-offline-viewer-dependency-rehearsal.md) | Proposed | Offline viewer dependency closure rehearsal |
+| [0030](0030-packaged-viewer-rollback-rehearsal.md) | Proposed | Offline rollback with real viewer packages |
 
 
 Use [template](TEMPLATE.md) for new decisions.

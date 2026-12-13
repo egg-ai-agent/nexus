@@ -19,8 +19,20 @@ authorization to install on the target.
   [offline verifier](../runbooks/offline-release-verification.md) implements
   signature and bundle-integrity checks. The [read-only host preflight](../runbooks/provisioning-preflight.md)
   adds Ubuntu/architecture checks, staging free space and Debian archive
-  identity checks; dependency solving, package installation and rollback
-  remain pending.
+  identity checks. The [offline provisioning plan](../runbooks/offline-provisioning-plan.md)
+  simulates dependency resolution against a package-status snapshot using
+  only signed local archives. [Verified release staging](../runbooks/stage-verified-release.md)
+  publishes a reverified copy to an owner-only, versioned store. Package
+  installation, activation, and rollback remain pending.
+  [Manifest authoring](../runbooks/author-release-manifest.md) prepares exact
+  bytes for a separate offline signer; the command never receives a private key.
+  The [unsigned viewer package rehearsal](../runbooks/build-viewer-package.md)
+  puts the existing same-user runtime under `/opt/nexus/viewer` and tests it
+  from a scratch extraction. The [offline dependency rehearsal](../runbooks/rehearse-offline-viewer.md)
+  builds the unsigned archive closure for one recorded Ubuntu base, then
+  exercises install and reapply in a separate network-disabled container.
+  Neither check validates the installed VM baseline or the production
+  split-account service package.
 - **Runtime identities:** Core owns its SQLite database and socket in a
   private runtime directory. A dedicated viewer owns the Xorg graphical
   session and launches Electron as a user service; mpv runs under the same
@@ -35,14 +47,21 @@ authorization to install on the target.
   preserve owner configuration and never enable networking for the future
   worker. Core failure shows offline/recovery status rather than looping
   indefinitely. Use bounded restart limits and persistent service logs with
-  redaction and storage limits.
+  redaction and storage limits. The [local supervisor handshake](../adr/0025-desktop-supervisor-lifecycle.md)
+  now supports readiness and bounded graceful stop. The future service unit
+  must signal the supervisor before terminating its children. The
+  [graphical viewer rehearsal](../runbooks/graphical-viewer-vm.md) renders a
+  same-user unit with that policy for disposable VM testing; the production
+  cross-account service and real session activation are still pending.
 - **Recovery and rollback:** Keep the prior verified release; checkpoint and
   back up the DB using a consistent SQLite copy before migrating. Test fresh
   installs, reapply, interrupted apply, invalid signatures, dependency gaps,
   migration failure, and restore compatibility on an amd64 VM first. Manual
   owner recovery can disable the viewer session and restore the known-good
   release and matching DB. No silent fallback outside the app's security
-  boundary.
+  boundary. The [state-snapshot and rollback rehearsal](../runbooks/state-snapshot-and-rollback.md)
+  implements SQLite copy-to-new-path and a synthetic package rollback in CI;
+  it does not switch live state or activate an appliance.
 - **Gate:** On the target, verify manual USB install and owner-confirmed disk
   selection, run the roadmap's ten boot trials and kill/recovery tests, prove
   rollback, and record actual boot and recovery metrics. Do not move Phase 4

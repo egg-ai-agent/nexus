@@ -23,7 +23,14 @@
     "start:local": "npm run build && tsc -p tsconfig.native-smoke.json && node dist/native-smoke/tools/local-tv.mjs",
     "verify:local-desktop": "tsc -p tsconfig.native-smoke.json && node tools/verify-local-desktop.mjs",
     "verify:release": "node tools/release/verify.mts",
-    "preflight:release": "tsc -p tsconfig.release.json && node dist/release/preflight.mjs"
+    "preflight:release": "tsc -p tsconfig.release.json && node dist/release/preflight.mjs",
+    "plan:release": "tsc -p tsconfig.release.json && node dist/release/plan.mjs",
+    "stage:release": "tsc -p tsconfig.release.json && node dist/release/stage.mjs",
+    "snapshot:state": "tsc -p tsconfig.native-smoke.json && node dist/native-smoke/tools/state-snapshot.mjs",
+    "render:viewer-unit": "node tools/provision/viewer-unit.mts",
+    "render:release-manifest": "tsc -p tsconfig.release.json && node dist/release/render-manifest.mjs",
+    "build:viewer-deb": "node tools/release/build-viewer-deb.mts",
+    "prepare:viewer-archives": "tsc -p tsconfig.release.json && node dist/release/prepare-viewer-archives.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

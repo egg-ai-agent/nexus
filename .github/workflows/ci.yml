@@ -32,6 +32,64 @@ jobs:
           sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
       - run: xvfb-run -a npm run verify:desktop
       - run: xvfb-run -a npm run verify:local-desktop
+      - name: Build, extract and rehearse offline installation of the amd64 viewer
+        shell: bash
+        run: |
+          package_dir="$(mktemp -d)"
+          trap 'rm -rf -- "$package_dir"' EXIT
+          epoch="$(git show -s --format=%ct HEAD)"
+          version=0.1.0-ci1
+          filename="nexus-local-viewer_${version}_amd64.deb"
+          archive="$package_dir/$filename"
+          npm run build:viewer-deb -- "$package_dir" "$version" "$epoch"
+          mkdir "$package_dir/rebuild"
+          npm run build:viewer-deb -- "$package_dir/rebuild" "$version" "$epoch"
+          cmp "$archive" "$package_dir/rebuild/$filename"
+
+          test "$(dpkg-deb --field "$archive" Package)" = nexus-local-viewer
+          test "$(dpkg-deb --field "$archive" Architecture)" = amd64
+          test "$(dpkg-deb --field "$archive" Version)" = "$version"
+          dpkg-deb --control "$archive" "$package_dir/control"
+          test "$(ls -A "$package_dir/control")" = control
+          dpkg-deb --contents "$archive" | grep -E '^-rwsr-xr-x root/root .* \./opt/nexus/viewer/node_modules/electron/dist/chrome-sandbox$'
+          dpkg-deb --extract "$archive" "$package_dir/extracted"
+          runtime="$package_dir/extracted/opt/nexus/viewer"
+          test "$("$runtime/bin/node" --version)" = "$(node --version)"
+          sandbox="$runtime/node_modules/electron/dist/chrome-sandbox"
+          sudo chown root:root "$sandbox"
+          sudo chmod 4755 "$sandbox"
+          smoke="$PWD/tools/verify-local-desktop.mjs"
+          (cd "$package_dir" && xvfb-run -a node "$smoke" "$runtime")
+          mkdir "$package_dir/candidate"
+          npm run build:viewer-deb -- "$package_dir/candidate" 0.1.0-ci2 "$epoch"
+          bash tools/release/rehearse-offline-viewer.sh "$archive" "$package_dir" \
+            "$package_dir/candidate/nexus-local-viewer_0.1.0-ci2_amd64.deb"
+          rehearsal="$package_dir/viewer-offline-rehearsal"
+          packages=$(node -p 'Object.keys(require(process.argv[1]).archives).length' "$rehearsal/artifacts/dependency-lock.json")
+          {
+            echo '### Offline viewer package rehearsal'
+            printf 'Base: `%s`\n\n' "$(cat "$rehearsal/base-image.txt")"
+            printf '%s exact package versions installed with no networking. Incomplete bundle rejected; reapply left package state unchanged.\n' "$packages"
+            echo 'Viewer upgrade, explicit downgrade, and recovery to a new SQLite path passed.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  viewer-lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install tsc -p tsconfig.native-smoke.json
+      - name: Rehearse the viewer unit in the disposable runner's user manager
+        env:
+          NEXUS_DISPOSABLE_VIEWER_CI: '1'
+        run: |
+          sudo systemctl start "user@$(id -u).service"
+          node tools/provision/verify-viewer-manager.mjs
 
   native-playback:
     runs-on: ubuntu-24.04

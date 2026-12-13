@@ -113,6 +113,12 @@ the initramfs credential path separately from production installation and
 the graphical session. Use the [physical acceptance checklist](runbooks/physical-acceptance.md)
 to track device-only release gates independently of software and VM work.
 
+Independent software work includes the
+[offline WireGuard importer](adr/0034-bounded-wireguard-profile-import.md)
+and the [packaged graphical service rehearsal](runbooks/graphical-viewer-vm.md).
+Importing a profile does not activate a tunnel. The graphical job uses an
+isolated X server and a playback protocol double, not a real login or TV.
+
 ## Release checklist
 
 - [ ] BootGuard VM and physical acceptance passed, with encrypted layout, locked boot, authenticated recovery and policy-preserving rollback.

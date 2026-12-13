@@ -38,6 +38,7 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0030](0030-packaged-viewer-rollback-rehearsal.md) | Proposed | Offline rollback with real viewer packages |
 | [0031](0031-full-disk-encryption-and-physical-usb-boot-authentication.md) | Proposed | Full-Disk Encryption and Physical USB Boot Authentication |
 | [0032](0032-bootguard-uefi-prototype.md) | Proposed | BootGuard initramfs prototype in a disposable UEFI guest |
+| [0034](0034-bounded-wireguard-profile-import.md) | Proposed | Bounded offline WireGuard profile import |
 
 
 Use [template](TEMPLATE.md) for new decisions.

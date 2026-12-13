@@ -20,6 +20,11 @@ npm run --silent render:viewer-unit -- "$(command -v node)" \
 systemd-analyze --user --man=no verify "$unit_dir/nexus-viewer.service"
 ```
 
+When the rehearsal VM has an installed viewer package, render the unit
+with `/opt/nexus/viewer/bin/node` and
+`/opt/nexus/viewer/dist/native-smoke/tools/local-tv.mjs` instead of the
+checkout runtime. Record which package and runtime produced the result.
+
 Check that the same three paths appear in the unit, the graphical session
 has `DISPLAY` in its user-manager environment, and the manifest and state
 directory belong to the viewer. Do not enable linger or apply unrelated
@@ -53,11 +58,25 @@ journalctl --user -u nexus-viewer.service -b
    session. Remove or disable the test unit after the rehearsal.
 
 Record Ubuntu/systemd versions, exact commands, observed journal or viewer
-results, and any failed behavior. In addition to static syntax validation,
-the [dedicated Ubuntu CI job](../../.github/workflows/ci.yml) exercises the
-generated unit with a real user manager, a synthetic graphical target, and
-the existing desktop supervisor running a test double. The job verifies
-the DISPLAY guard, session-bound graceful shutdown, and restart rate limit.
-It uses runtime links only and must not be run against a real session.
-Neither CI check proves a real graphical login, physical window focus or
-target recovery. See [ADR-0026](../adr/0026-graphical-viewer-user-unit.md).
+results, and any failed behavior.
+
+## CI evidence and its limits
+
+The [Ubuntu workflow](../../.github/workflows/ci.yml) runs two complementary
+checks under a real systemd user manager and a synthetic session target:
+
+- The [supervisor policy rehearsal](../../tools/provision/verify-viewer-manager.mjs)
+  uses a desktop double to check the DISPLAY guard and restart limit.
+- The [packaged graphical rehearsal](../../tools/provision/verify-viewer-graphical.mjs)
+  runs the extracted viewer with the normal sandbox under Xvfb. It finds the
+  X11 window in the user unit's cgroup, initiates playback with a keypress,
+  and checks that stopping the session saves a final SQLite checkpoint. It
+  then injects a crash into the fixture unit and checks that systemd starts a
+  new window and that playback resumes at the saved position. The mpv
+  protocol double is deliberate: real decode is tested separately.
+
+Both checks use temporary runtime links and must not run against a real
+session. Xvfb checks neither a display manager's login/autostart integration
+nor GPU, HDMI, real remote input, or production seat behavior. Keep those
+as separate VM and physical gates. See
+[ADR-0026](../adr/0026-graphical-viewer-user-unit.md).

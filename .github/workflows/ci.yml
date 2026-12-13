@@ -93,6 +93,9 @@ jobs:
           sudo chmod 4755 "$sandbox"
           smoke="$PWD/tools/verify-local-desktop.mjs"
           (cd "$package_dir" && xvfb-run -a node "$smoke" "$runtime")
+          sudo apt-get install -y --no-install-recommends xdotool
+          sudo systemctl start "user@$(id -u).service"
+          NEXUS_DISPOSABLE_VIEWER_CI=1 xvfb-run -a node tools/provision/verify-viewer-graphical.mjs "$runtime"
           mkdir "$package_dir/candidate"
           npm run build:viewer-deb -- "$package_dir/candidate" 0.1.0-ci2 "$epoch"
           bash tools/release/rehearse-offline-viewer.sh "$archive" "$package_dir" \

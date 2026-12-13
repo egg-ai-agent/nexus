@@ -1,41 +1,14 @@
 // Runs only in the dedicated, disposable Ubuntu Actions job. No production unit is installed.
-import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, readlink, rm, unlink, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { promisify } from 'node:util';
+import { renderRehearsalTarget, requireViewerCi, userManager, waitFor } from './viewer-manager-ci.mjs';
 import { renderViewerUnit } from './viewer-unit.mts';
 
-const uid = process.getuid?.();
-if (process.env.GITHUB_ACTIONS !== 'true' || process.env.NEXUS_DISPOSABLE_VIEWER_CI !== '1'
-  || process.platform !== 'linux' || process.arch !== 'x64' || !uid || !process.env.RUNNER_TEMP) {
-  throw new Error('Viewer manager rehearsal requires the dedicated disposable Ubuntu CI job');
-}
-
-const runtime = `/run/user/${uid}`;
-const exec = promisify(execFile);
-async function systemctl(...args) {
-  try {
-    return (await exec('/usr/bin/systemctl', ['--user', ...args], {
-      encoding: 'utf8', timeout: 6000, maxBuffer: 128 * 1024,
-      env: { PATH: '/usr/bin:/bin', LC_ALL: 'C', XDG_RUNTIME_DIR: runtime, DBUS_SESSION_BUS_ADDRESS: `unix:path=${runtime}/bus` },
-    })).stdout.trimEnd();
-  } catch {
-    throw new Error(`Fixture systemctl ${args[0]} failed`);
-  }
-}
-
-async function waitFor(description, check) {
-  const end = Date.now() + 20_000;
-  do {
-    if (await check()) return;
-    await delay(100);
-  } while (Date.now() < end);
-  throw new Error('Viewer manager rehearsal did not reach: ' + description);
-}
-
-const scratch = await mkdtemp(join(process.env.RUNNER_TEMP, 'nexus-viewer-ci-'));
+const { runtime, scratchParent } = requireViewerCi();
+const systemctl = userManager(runtime);
+const scratch = await mkdtemp(join(scratchParent, 'nexus-viewer-ci-'));
 const service = basename(scratch) + '.service';
 const failingService = basename(scratch) + '-failure.service';
 const session = basename(scratch) + '.target';
@@ -57,15 +30,6 @@ const configure = async mode => {
   await writeFile(manifest, JSON.stringify({ mode, evidence }));
   await writeFile(evidence, '');
 };
-const renderSession = viewer => [
-  '[Unit]',
-  'Description=Nexus synthetic graphical session',
-  'BindsTo=graphical-session.target',
-  `Wants=${viewer}`,
-  'After=graphical-session-pre.target',
-  '',
-].join('\n');
-
 try {
   await waitFor('private user service manager', async () => {
     try {
@@ -87,8 +51,8 @@ try {
   });
   await writeFile(unitFile, rendered);
   await writeFile(failingUnitFile, rendered);
-  await writeFile(sessionFile, renderSession(service));
-  await writeFile(failingSessionFile, renderSession(failingService));
+  await writeFile(sessionFile, renderRehearsalTarget(service));
+  await writeFile(failingSessionFile, renderRehearsalTarget(failingService));
   linked = true;
   await systemctl('link', '--runtime', unitFile, failingUnitFile, sessionFile, failingSessionFile);
   await systemctl('daemon-reload');

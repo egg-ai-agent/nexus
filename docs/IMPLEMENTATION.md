@@ -128,7 +128,10 @@ injection. Neither makes a real peer or VPN connection.
 passed the network lab (no unexpected IP frames during the synthetic
 capture) and the packaged graphical test (normal sandbox, final SQLite
 checkpoint, automatic restart and resume after an injected crash). It
-did not pass the UEFI unlock check. Local verification passed 161 unit
+did not pass the UEFI unlock check. [Run #47's UEFI job](https://github.com/egg-ai-agent/nexus/actions/runs/49141131448/job/151166073013)
+passed both hot-plug unlock after a failed attempt and keyboardless cold
+unlock in QEMU. Encrypted root handoff and signed boot are still open.
+Local verification passed 161 unit
 and integration tests (4 Linux-only skipped) and all 6 browser journeys.
 
 ## Release checklist

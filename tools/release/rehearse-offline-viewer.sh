@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
+
+phase='host inputs'
+trap 'printf "::error title=Offline viewer rehearsal::%s failed (line %s, exit %s).\n" "$phase" "$LINENO" "$?" >&2' ERR
 
 if [[ $# != 2 || ! -f "$1" || -L "$1" || ! -d "$2" || -L "$2" ]]; then
   echo 'Usage: rehearse-offline-viewer.sh <locally built viewer .deb> <existing private output directory>' >&2
@@ -28,29 +31,40 @@ install -m 0644 -- "$archive" "$scratch/seed.deb"
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
 
 image=docker.io/library/ubuntu:24.04
+phase='Ubuntu image pull and digest verification'
 docker pull --platform linux/amd64 "$image"
 base=$(docker image inspect --format '{{index .RepoDigests 0}}' "$image")
 [[ $base =~ ^(docker.io/library/)?ubuntu@sha256:[a-f0-9]{64}$ ]]
 printf '%s\n' "$base" | tee "$scratch/base-image.txt"
 
+phase='APT archive download'
 docker run --rm --pull=never --platform linux/amd64 --interactive \
   --mount "type=bind,src=$scratch,dst=/work" "$base" bash -se <<'DOWNLOAD'
+set -E
+trap 'printf "::error title=Ubuntu archive download::Container command at line %s exited %s.\n" "$LINENO" "$?" >&2' ERR
 export LC_ALL=C
 sha256sum /var/lib/dpkg/status > /work/base-status.sha256
 apt-get -o APT::Update::Error-Mode=any update
-apt-get --assume-yes --download-only --no-install-recommends --no-remove install /work/seed.deb
+mkdir -p /tmp/viewer-cache/partial
+apt-get --assume-yes --download-only --no-install-recommends --no-remove \
+  -o Dir::Cache::archives=/tmp/viewer-cache install /work/seed.deb
 sha256sum --check /work/base-status.sha256
 (cd /var/lib/apt/lists && sha256sum -- *_InRelease) > /work/ubuntu-indices.sha256
 install -m 0644 /work/seed.deb /work/downloads/nexus-local-viewer.deb
-find /var/cache/apt/archives -maxdepth 1 -type f -name '*.deb' -exec install -m 0644 -t /work/downloads -- {} +
+find /tmp/viewer-cache -maxdepth 1 -type f -name '*.deb' -exec install -m 0644 -t /work/downloads -- {} +
 DOWNLOAD
 
+phase='archive inventory'
 npm run --silent prepare:viewer-archives -- "$scratch/downloads" "$scratch/artifacts"
 
+phase='network-disabled verification container'
 docker run --rm --pull=never --platform linux/amd64 --network none --interactive \
   --mount "type=bind,src=$scratch/artifacts,dst=/archives,readonly" \
   --mount "type=bind,src=$scratch/base-status.sha256,dst=/base-status.sha256,readonly" \
   --env "NEXUS_NODE_VERSION=$(cat .nvmrc)" "$base" bash -se <<'OFFLINE'
+set -E
+phase='baseline package status'
+trap 'printf "::error title=Ubuntu offline install::%s failed (line %s, exit %s).\n" "$phase" "$LINENO" "$?" >&2' ERR
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 sha256sum --check /base-status.sha256
 mkdir /tmp/no-sources
@@ -59,12 +73,14 @@ chmod 0755 /usr/sbin/policy-rc.d
 apt=(apt-get --no-download --no-install-recommends --no-remove
   -o Dir::Etc::sourcelist=/dev/null -o Dir::Etc::sourceparts=/tmp/no-sources)
 
+phase='incomplete closure rejection'
 if "${apt[@]}" --simulate install /archives/nexus-local-viewer.deb > /tmp/incomplete-plan 2>&1; then
-  echo 'The incomplete bundle unexpectedly resolved.' >&2
+  echo '::error::The incomplete bundle unexpectedly resolved.' >&2
   exit 1
 fi
 grep -F 'unmet dependencies' /tmp/incomplete-plan
 
+phase='offline installation and exact package versions'
 "${apt[@]}" --assume-yes install /archives/*.deb
 "${apt[@]}" check
 for archive in /archives/*.deb; do
@@ -74,13 +90,18 @@ for archive in /archives/*.deb; do
   test "$actual" = "install ok installed"$'\t'"$expected"
 done
 
+phase='packaged runtime and linked libraries'
 runtime=/opt/nexus/viewer
 test "$("$runtime/bin/node" --version)" = "v$NEXUS_NODE_VERSION"
 mpv --version
 ldd "$runtime/bin/node" > /tmp/viewer-linked-libraries
 ldd "$runtime/node_modules/electron/dist/electron" >> /tmp/viewer-linked-libraries
-if grep -F 'not found' /tmp/viewer-linked-libraries; then exit 1; fi
+if grep -F 'not found' /tmp/viewer-linked-libraries; then
+  awk '/=> not found/ { print "::error title=Missing viewer runtime library::" $1 }' /tmp/viewer-linked-libraries
+  exit 1
+fi
 
+phase='no-change reapply'
 sha256sum /var/lib/dpkg/status > /tmp/installed-status.sha256
 "${apt[@]}" --simulate install /archives/*.deb > /tmp/reapply-plan
 if grep -E '^(Inst|Conf|Remv|Purg) ' /tmp/reapply-plan; then exit 1; fi
@@ -88,6 +109,7 @@ if grep -E '^(Inst|Conf|Remv|Purg) ' /tmp/reapply-plan; then exit 1; fi
 sha256sum --check /tmp/installed-status.sha256
 OFFLINE
 
+phase='publish rehearsal evidence'
 rm -rf -- "$scratch/downloads" "$scratch/seed.deb"
 mv --no-clobber --no-target-directory -- "$scratch" "$destination"
 test ! -e "$scratch"

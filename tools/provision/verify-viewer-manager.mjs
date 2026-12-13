@@ -39,9 +39,11 @@ const scratch = await mkdtemp(join(process.env.RUNNER_TEMP, 'nexus-viewer-ci-'))
 const service = basename(scratch) + '.service';
 const failingService = basename(scratch) + '-failure.service';
 const session = basename(scratch) + '.target';
+const failingSession = basename(scratch) + '-failure.target';
 const unitFile = join(scratch, service);
 const failingUnitFile = join(scratch, failingService);
 const sessionFile = join(scratch, session);
+const failingSessionFile = join(scratch, failingSession);
 const manifest = join(scratch, 'fixture.json');
 const evidence = join(scratch, 'events.log');
 const runtimeUnits = join(runtime, 'systemd/user');
@@ -55,6 +57,14 @@ const configure = async mode => {
   await writeFile(manifest, JSON.stringify({ mode, evidence }));
   await writeFile(evidence, '');
 };
+const renderSession = viewer => [
+  '[Unit]',
+  'Description=Nexus synthetic graphical session',
+  'BindsTo=graphical-session.target',
+  `Wants=${viewer}`,
+  'After=graphical-session-pre.target',
+  '',
+].join('\n');
 
 try {
   await waitFor('private user service manager', async () => {
@@ -77,16 +87,10 @@ try {
   });
   await writeFile(unitFile, rendered);
   await writeFile(failingUnitFile, rendered);
-  await writeFile(sessionFile, [
-    '[Unit]',
-    'Description=Nexus synthetic graphical session',
-    'BindsTo=graphical-session.target',
-    `Wants=${service}`,
-    'After=graphical-session-pre.target',
-    '',
-  ].join('\n'));
+  await writeFile(sessionFile, renderSession(service));
+  await writeFile(failingSessionFile, renderSession(failingService));
   linked = true;
-  await systemctl('link', '--runtime', unitFile, failingUnitFile, sessionFile);
+  await systemctl('link', '--runtime', unitFile, failingUnitFile, sessionFile, failingSessionFile);
   await systemctl('daemon-reload');
 
   checkpoint = 'DISPLAY condition';
@@ -117,7 +121,7 @@ try {
   // Use a fresh unit instance to avoid inherited counters or reliance on
   // reset-failed for a successful unit the manager may already have unloaded.
   await configure('fail');
-  await systemctl('start', failingService);
+  await systemctl('start', failingSession);
   await waitFor('start-limit-hit after repeated failure', async () => await state(failingService, 'Result') === 'start-limit-hit');
   if ((await events()).filter(event => event === 'started').length !== 3) {
     throw new Error('Viewer did not honor its three-start rate limit');
@@ -126,6 +130,11 @@ try {
 } catch (error) {
   const explanation = error instanceof Error && /^(Viewer|Fixture systemctl) /.test(error.message) ? `: ${error.message}` : '';
   console.error(`::error::Viewer user-manager rehearsal failed during ${checkpoint}${explanation}`);
+  if (checkpoint === 'bounded restarts') {
+    const details = await systemctl('show', failingService, '--property=ActiveState,SubState,Result,NRestarts,ConditionResult').catch(() => '');
+    const starts = (await events().catch(() => [])).filter(event => event === 'started').length;
+    console.error(`::error::Startup attempts: ${starts}; ${details.replaceAll('\n', '; ').replaceAll('%', '%%')}`);
+  }
   // Show only named fixture unit status (never the whole manager environment).
   for (const unit of [service, session, failingService, 'graphical-session.target']) {
     const details = await systemctl('show', unit, '--property=ActiveState,SubState,Result,MainPID,ConditionResult,NRestarts').catch(() => '');
@@ -134,9 +143,9 @@ try {
   throw error;
 } finally {
   if (linked) {
-    await systemctl('stop', session, service, failingService).catch(() => {});
+    await systemctl('stop', session, failingSession, service, failingService).catch(() => {});
     await systemctl('reset-failed', failingService).catch(() => {});
-    for (const [name, file] of [[service, unitFile], [session, sessionFile], [failingService, failingUnitFile]]) {
+    for (const [name, file] of [[service, unitFile], [session, sessionFile], [failingService, failingUnitFile], [failingSession, failingSessionFile]]) {
       const link = join(runtimeUnits, name);
       if (await readlink(link).catch(() => '') === file) await unlink(link);
     }

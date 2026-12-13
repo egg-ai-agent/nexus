@@ -14,6 +14,25 @@ Each phase is a small reviewable pull request or series. Record actual commands,
 | 7 — Release | Signed amd64 packages, reproducible CI, update/backup/rollback, runbooks, physical acceptance. | All P0 release gates and security requirements pass; signed artifact verified; target test report and known issues reviewed. |
 | 8 — Enhancements | Custom ISO, metadata integration, browser direct play, next episode, watchlist, conditional 4K, private remote access. | New ADRs and acceptance criteria; no regression of core security. |
 
+## Completion against the v1 gates
+
+**Current position: Phase 1 passed locally; Phase 2 is in progress.** The
+mock TV demo is usable. This is not yet a local-media appliance or a v1
+release candidate. Phase rows are gates, not equal units of effort.
+
+| Phase | State and remaining evidence | Cross-reference |
+|---|---|---|
+| 0 — Discovery | Repository and CI are set up. Owner review and non-destructive live-USB discovery on the physical target are still open. | [Baseline review](PHASE-0-1.md), [ADR-0001](adr/0001-linux-appliance.md), INST-01 |
+| 1 — UI scaffold | Local Electron sandbox and keyboard journeys passed. This verifies the mock boundary, not real playback, remote hardware or production VPN behavior. | [Phase 1 test evidence](PHASE-0-1.md#implementation-and-verification--2026-12-13), [ADR-0011](adr/0011-mock-tv-boundary.md), UI-01–04 |
+| 2 — Core + native player | SQLite, session ownership, authenticated socket and mpv lifecycle work with a protocol double. Real-mpv CI is configured; its result is not recorded here. A production approved-library/source resolver, supervisor credential delivery, real target decode, audio/subtitles, and window focus handoff are still open. | [Playback and service boundaries](ARCHITECTURE.md#3-components-and-interfaces), [native smoke runbook](runbooks/native-playback-smoke.md), [ADRs 0012–0016](adr/README.md), LIB-01/02, PLAY-01/02/04 |
+| 3–4 — Appliance and isolation | Not started. Provisioning/recovery and real fail-closed packet-capture evidence are independent of the mock UI. | [ADR-0001](adr/0001-linux-appliance.md), [ADR-0004](adr/0004-vpn-isolation.md), BOOT-01/02, INST-01, VPN-01–03 |
+| 5–6 — Authorized P2P, remote and admin | Not started. Requires the Phase 4 gate before P2P, plus verified range/cache behavior, physical remote testing and authenticated administration. | [ADR-0005](adr/0005-torrent-streaming.md), [ADR-0007](adr/0007-remote-input.md), [ADR-0009](adr/0009-admin-security.md), PLAY-03, SRC, CACHE, REM, ADM |
+| 7 — Release | Not started. Signed amd64 artifacts, rollback/recovery, update tests, and physical performance and acceptance evidence are still required. | [PRD performance and acceptance](PRD.md#7-non-functional-targets), [ADR-0008](adr/0008-build-deployment.md), [ADR-0010](adr/0010-updates-recovery.md), INST-01, UPD-01 |
+
+Phase 8 is post-v1. See [PRD release acceptance](PRD.md#9-release-acceptance)
+and the [waiver-policy finding](PHASE-0-1.md#conflicts-and-decisions-needed):
+owner reconciliation is pending; do not count an unverified P0 as complete.
+
 ## Initial agent deliverables
 
 Phase 0/1: monorepo scaffold, shared schema, original mock library, TV routes, keyboard focus tests, mock player and VPN state, desktop security configuration, README with dev commands, CI workflow for lint/typecheck/test/build. Keep mocked status clearly marked in development; production cannot render verified state from mock. No root commands, real credentials or disk modification on Mac. Do not invent completed hardware test reports.
@@ -58,6 +77,13 @@ provides a target command to check playback motion, seek, and resume through
 Core. On macOS ARM64, 43 unit/integration tests and 5 browser journeys passed,
 along with lint, typecheck, both builds and the Electron sandbox smoke.
 The native harness used a protocol double, not real decoding.
+
+The Ubuntu 24.04 workflow now has a separate real-mpv job that generates
+the reference fixture and checks 1920×1080 H.264, playback motion, seek,
+and resume. Its shell blocks and both TypeScript builds passed locally,
+along with lint, typecheck, 44 unit/integration tests, 5 browser journeys,
+and the Electron sandbox check. The new real-mpv CI result is not recorded;
+virtual-display CI is not a substitute for target acceptance.
 
 The TV demo still uses mocks. Next: run the native probe on the target,
 then wire trusted supervisor credential and source delivery and verify

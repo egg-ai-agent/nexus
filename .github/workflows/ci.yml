@@ -1,4 +1,4 @@
-name: Phase 1 checks
+name: TV and playback checks
 
 on:
   push:
@@ -30,3 +30,35 @@ jobs:
           sudo chown root:root node_modules/electron/dist/chrome-sandbox
           sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
       - run: xvfb-run -a npm run verify:desktop
+
+  native-playback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install playback smoke tools on the disposable runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg mpv xvfb xauth
+          mpv --version
+      - name: Decode, seek, and resume an original 1080p fixture
+        shell: bash
+        run: |
+          fixture_dir="$(mktemp -d)"
+          ffmpeg -nostdin -loglevel error -n \
+            -f lavfi -i 'testsrc2=size=1920x1080:rate=30' \
+            -f lavfi -i 'sine=frequency=440:sample_rate=48000' -t 12 \
+            -c:v libx264 -preset ultrafast -pix_fmt yuv420p -c:a aac \
+            -movflags +faststart "$fixture_dir/phase2-1080p.mp4"
+          cat > "$fixture_dir/ci-mpv" <<'SH'
+          #!/bin/sh
+          exec /usr/bin/mpv --vo=x11 --ao=null "$@"
+          SH
+          chmod 700 "$fixture_dir/ci-mpv"
+          xvfb-run -a -s '-screen 0 1920x1080x24' \
+            npm run verify:native -- "$fixture_dir/ci-mpv" "$fixture_dir" phase2-1080p.mp4 12000

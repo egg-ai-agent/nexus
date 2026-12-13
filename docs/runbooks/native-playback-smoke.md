@@ -24,13 +24,15 @@ The fixture must resolve to a file inside the supplied, trusted fixture
 directory. Use a directory under your control and do not modify it during
 the test.
 
-Success prints one JSON record with the requested seek position, observed
-playback position, saved position, and position after reopening playback.
-The test checks that the clock advances and that Core resumes within 500 ms
-of the saved position. It performs a paused seek and launches the player
-twice; both sessions terminate after the check.
+Success prints one JSON record with the video format and dimensions, the
+requested seek position, observed playback position, saved position, and
+position after reopening playback. The test verifies that mpv reports
+1920×1080 H.264, the clock advances, and Core resumes within 500 ms of the
+saved position. Both sessions terminate after the check.
 
 Record OS, architecture, mpv version and fixture details with the output.
+The [Ubuntu CI job](../../.github/workflows/ci.yml) runs the same check with
+a generated fixture, real mpv, a virtual X11 display, and null audio output.
 This probe does **not** establish hardware decoding, audible output, subtitle
 rendering, dropped-frame limits, or Electron-to-mpv focus handoff. Collect
 those separately on the physical target before passing Phase 2. The Phase 1

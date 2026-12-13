@@ -114,6 +114,14 @@ export async function openLocalMpv(input: unknown, launch: Launch = launchChild)
       const seconds = z.number().min(0).max(maxMediaMs / 1000).parse(await send(['get_property', 'time-pos']));
       return Math.round(seconds * 1000);
     },
+    async readVideoInfo() {
+      const [format, geometry] = await Promise.all([
+        send(['get_property', 'video-format']),
+        send(['get_property', 'video-params']),
+      ]);
+      const { w: width, h: height } = z.object({ w: z.number().int().positive(), h: z.number().int().positive() }).parse(geometry);
+      return { format: z.string().min(1).max(64).parse(format), width, height };
+    },
     async setPaused(value: unknown): Promise<void> {
       await send(['set_property', 'pause', z.boolean().parse(value)]);
     },

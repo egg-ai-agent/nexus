@@ -34,7 +34,9 @@ for await (const line of createInterface({ input: ipc })) {
       break;
     }
     case 'get_property':
-      if (mode === 'oversized') ipc.write('x'.repeat(16_385));
+      if (parameter === 'video-format') reply(request_id, 'h264');
+      else if (parameter === 'video-params') reply(request_id, { w: mode === 'wrong-video' ? 1280 : 1920, h: 1080 });
+      else if (mode === 'oversized') ipc.write('x'.repeat(16_385));
       else if (mode === 'reverse-replies') waiting = request_id;
       else reply(request_id, currentPosition());
       break;
@@ -46,7 +48,7 @@ for await (const line of createInterface({ input: ipc })) {
       break;
     case 'set_property':
       if (!['pause', 'aid', 'sid'].includes(parameter)) throw new Error('Unexpected property');
-      if (mode === 'smoke' && parameter === 'pause') {
+      if (['smoke', 'wrong-video'].includes(mode) && parameter === 'pause') {
         position = currentPosition();
         playingSince = argument ? undefined : Date.now();
       }

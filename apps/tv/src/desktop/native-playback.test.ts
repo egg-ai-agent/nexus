@@ -123,8 +123,16 @@ describe('PLAY-01 / PLAY-02 Core and native playback lifecycle', () => {
       executable: '/trusted/mpv', root: directory, fixture: 'smoke.mp4', durationMs: 12_000,
     }, openPlayer);
     expect(result.seekMs).toBe(4800);
+    expect(result.video).toEqual({ format: 'h264', width: 1920, height: 1080 });
     expect(result.playedMs).toBeGreaterThanOrEqual(result.seekMs + 750);
     expect(Math.abs(result.resumedMs - result.savedMs)).toBeLessThanOrEqual(500);
+  });
+
+  it('does not pass the smoke check with a wrong-sized decoded video', async () => {
+    await writeFile(join(directory, 'wrong-video.mp4'), 'protocol test placeholder, not media');
+    await expect(verifyNativePlayback({
+      executable: '/trusted/mpv', root: directory, fixture: 'wrong-video.mp4', durationMs: 12_000,
+    }, openPlayer)).rejects.toThrow(/1920×1080 H.264/);
   });
 
   it('rejects parent traversal and symlink escape before launching a player', async () => {

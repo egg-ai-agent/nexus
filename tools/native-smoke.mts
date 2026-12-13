@@ -44,7 +44,7 @@ export async function verifyNativePlayback(input: unknown, openPlayer = openLoca
   try {
     store.registerMedia({ mediaId, durationMs });
     const coordinator = createPlaybackCoordinator(store);
-    async function testSession(test: (session: Awaited<ReturnType<typeof startNativePlayback>>) => Promise<number>) {
+    async function testSession<T>(test: (session: Awaited<ReturnType<typeof startNativePlayback>>) => Promise<T>) {
       const bridge = await openPlaybackBridge(coordinator);
       try {
         const session = await startNativePlayback({
@@ -53,35 +53,40 @@ export async function verifyNativePlayback(input: unknown, openPlayer = openLoca
           mediaId,
           resolveMediaPath: async () => mediaPath,
         }, openPlayer);
-        let position: number;
+        let result: T;
         let completion;
         try {
-          position = await test(session);
+          result = await test(session);
         } finally {
           completion = await session.stop();
         }
         if (completion !== 'stopped') throw new Error('Native session did not save and stop cleanly');
-        return position;
+        return result;
       } finally {
         await bridge.close();
       }
     }
 
     const seekMs = Math.floor(durationMs * 0.4);
-    const playedMs = await testSession(async session => {
+    const { playedMs, video } = await testSession(async session => {
       await session.seekTo(seekMs);
       await waitForPosition(session.readPosition, value => Math.abs(value - seekMs) <= 500);
       await session.setPaused(false);
       const observed = await waitForPosition(session.readPosition, value => value >= seekMs + 750);
       await session.setPaused(true);
-      return observed;
+      const video = await session.readVideoInfo();
+      const { format, width, height } = video;
+      if (format !== 'h264' || width !== 1920 || height !== 1080) {
+        throw new Error('Expected a decoded 1920×1080 H.264 video');
+      }
+      return { playedMs: observed, video };
     });
 
     const saved = store.readProgress(mediaId);
     if (!saved || saved.positionMs < playedMs - 500 || saved.watched) throw new Error('Unexpected saved playback position');
     const resumedMs = await testSession(session =>
       waitForPosition(session.readPosition, value => Math.abs(value - saved.positionMs) <= 500));
-    return { seekMs, playedMs, savedMs: saved.positionMs, resumedMs };
+    return { video, seekMs, playedMs, savedMs: saved.positionMs, resumedMs };
   } finally {
     store.close();
   }

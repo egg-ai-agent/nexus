@@ -34,5 +34,9 @@ decisions. Keep Electron sandbox configuration intact.
 
 Check deterministic rendering, literal path quoting, injection rejection,
 ordering, and shutdown/restart policy. Verify generated syntax with the
-installed Ubuntu systemd analyzer; VM service-manager behavior, real
-graphical-session activation and physical acceptance remain pending.
+installed Ubuntu systemd analyzer. A dedicated disposable Ubuntu CI job
+links fixture-only unit and target files at runtime to check the DISPLAY
+condition, session stop, supervisor grace, and restart rate limit under an
+actual user manager. It does not enable linger or install a production
+unit. Real graphical-session activation and physical acceptance remain
+pending; the CI target and desktop are synthetic.

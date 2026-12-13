@@ -33,6 +33,24 @@ jobs:
       - run: xvfb-run -a npm run verify:desktop
       - run: xvfb-run -a npm run verify:local-desktop
 
+  viewer-lifecycle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install tsc -p tsconfig.native-smoke.json
+      - name: Rehearse the viewer unit in the disposable runner's user manager
+        env:
+          NEXUS_DISPOSABLE_VIEWER_CI: '1'
+        run: |
+          sudo systemctl start "user@$(id -u).service"
+          node tools/provision/verify-viewer-manager.mjs
+
   native-playback:
     runs-on: ubuntu-24.04
     timeout-minutes: 12

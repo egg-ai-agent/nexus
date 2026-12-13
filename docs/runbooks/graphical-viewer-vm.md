@@ -53,6 +53,11 @@ journalctl --user -u nexus-viewer.service -b
    session. Remove or disable the test unit after the rehearsal.
 
 Record Ubuntu/systemd versions, exact commands, observed journal or viewer
-results, and any failed behavior. The Ubuntu CI analyzer validates unit
-syntax only. It is not proof of actual login, service behavior or target
-recovery. See [ADR-0026](../adr/0026-graphical-viewer-user-unit.md).
+results, and any failed behavior. In addition to static syntax validation,
+the [dedicated Ubuntu CI job](../../.github/workflows/ci.yml) exercises the
+generated unit with a real user manager, a synthetic graphical target, and
+the existing desktop supervisor running a test double. The job verifies
+the DISPLAY guard, session-bound graceful shutdown, and restart rate limit.
+It uses runtime links only and must not be run against a real session.
+Neither CI check proves a real graphical login, physical window focus or
+target recovery. See [ADR-0026](../adr/0026-graphical-viewer-user-unit.md).

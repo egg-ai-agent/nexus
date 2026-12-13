@@ -154,9 +154,12 @@ Install/backup, recovery login, update/rollback, VPN setup and leak verification
   before process termination. Local verification then passed 75 tests,
   6 browser journeys, builds, lint, typecheck and both Electron checks.
   The [graphical viewer service renderer](runbooks/graphical-viewer-vm.md)
-  provides a same-user unit for VM rehearsal; it does not enable the unit
-  or verify graphical-session lifecycle. Next, rehearse activation,
-  production install/reapply and
+  provides a same-user unit for VM rehearsal. The dedicated Ubuntu
+  viewer-lifecycle CI job uses temporary user-manager links, a synthetic
+  graphical target, and a desktop protocol double to test the DISPLAY
+  guard, session-bound shutdown, and the start-rate limit. It does not
+  validate a real graphical login or the physical target. Next, rehearse
+  real session activation, production install/reapply and
   service recovery in an amd64 VM;
   design provider contracts with synthetic inputs; design namespace negative
   tests and packet-capture evidence using synthetic traffic only. Keep physical

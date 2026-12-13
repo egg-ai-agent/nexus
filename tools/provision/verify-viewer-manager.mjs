@@ -37,8 +37,10 @@ async function waitFor(description, check) {
 
 const scratch = await mkdtemp(join(process.env.RUNNER_TEMP, 'nexus-viewer-ci-'));
 const service = basename(scratch) + '.service';
+const failingService = basename(scratch) + '-failure.service';
 const session = basename(scratch) + '.target';
 const unitFile = join(scratch, service);
+const failingUnitFile = join(scratch, failingService);
 const sessionFile = join(scratch, session);
 const manifest = join(scratch, 'fixture.json');
 const evidence = join(scratch, 'events.log');
@@ -68,11 +70,13 @@ try {
   }
   checkpoint = 'runtime unit linking';
   await configure('graceful');
-  await writeFile(unitFile, renderViewerUnit({
+  const rendered = renderViewerUnit({
     node: process.execPath,
     supervisor: fileURLToPath(new URL('../../tests/fixtures/viewer-manager-supervisor.mjs', import.meta.url)),
     manifest,
-  }));
+  });
+  await writeFile(unitFile, rendered);
+  await writeFile(failingUnitFile, rendered);
   await writeFile(sessionFile, [
     '[Unit]',
     'Description=Nexus synthetic graphical session',
@@ -82,7 +86,7 @@ try {
     '',
   ].join('\n'));
   linked = true;
-  await systemctl('link', '--runtime', unitFile, sessionFile);
+  await systemctl('link', '--runtime', unitFile, failingUnitFile, sessionFile);
   await systemctl('daemon-reload');
 
   checkpoint = 'DISPLAY condition';
@@ -110,27 +114,29 @@ try {
   await waitFor('the graphical session target to stop', async () => await state('graphical-session.target') === 'inactive');
 
   checkpoint = 'bounded restarts';
-  await systemctl('reset-failed', service);
+  // Use a fresh unit instance to avoid inherited counters or reliance on
+  // reset-failed for a successful unit the manager may already have unloaded.
   await configure('fail');
-  await systemctl('start', session);
-  await waitFor('start-limit-hit after repeated failure', async () => await state(service, 'Result') === 'start-limit-hit');
+  await systemctl('start', failingService);
+  await waitFor('start-limit-hit after repeated failure', async () => await state(failingService, 'Result') === 'start-limit-hit');
   if ((await events()).filter(event => event === 'started').length !== 3) {
     throw new Error('Viewer did not honor its three-start rate limit');
   }
   console.log('Viewer user manager: DISPLAY guard, graphical session stop, graceful child flush and restart limit passed.');
 } catch (error) {
-  console.error(`::error::Viewer user-manager rehearsal failed during ${checkpoint}`);
+  const explanation = error instanceof Error && /^(Viewer|Fixture systemctl) /.test(error.message) ? `: ${error.message}` : '';
+  console.error(`::error::Viewer user-manager rehearsal failed during ${checkpoint}${explanation}`);
   // Show only named fixture unit status (never the whole manager environment).
-  for (const unit of [service, session, 'graphical-session.target']) {
-    const details = await systemctl('show', unit, '--property=ActiveState,SubState,Result,MainPID,ConditionResult').catch(() => '');
+  for (const unit of [service, session, failingService, 'graphical-session.target']) {
+    const details = await systemctl('show', unit, '--property=ActiveState,SubState,Result,MainPID,ConditionResult,NRestarts').catch(() => '');
     if (details) console.error(unit, details);
   }
   throw error;
 } finally {
   if (linked) {
-    await systemctl('stop', session, service).catch(() => {});
-    await systemctl('reset-failed', service).catch(() => {});
-    for (const [name, file] of [[service, unitFile], [session, sessionFile]]) {
+    await systemctl('stop', session, service, failingService).catch(() => {});
+    await systemctl('reset-failed', failingService).catch(() => {});
+    for (const [name, file] of [[service, unitFile], [session, sessionFile], [failingService, failingUnitFile]]) {
       const link = join(runtimeUnits, name);
       if (await readlink(link).catch(() => '') === file) await unlink(link);
     }

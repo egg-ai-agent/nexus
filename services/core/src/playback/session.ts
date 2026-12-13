@@ -16,8 +16,8 @@ type Result =
   | { status: 'saved'; progress: Progress }
   | { status: 'ignored'; reason: 'inactive-session' | 'out-of-order' };
 
-const sessionIdSchema = z.uuid();
-const reportSchema = z.object({
+export const sessionIdSchema = z.uuid();
+export const reportSchema = z.object({
   sessionId: sessionIdSchema,
   sequence: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER),
   positionMs: milliseconds,

@@ -33,11 +33,17 @@ lint, typecheck, build, Electron sandbox, 21 unit/integration tests, and
 5 browser journeys passed. Six additional tests cover exclusive playback,
 stale reports, final saves, failed-write retry, crash recovery, and validation.
 
-The store and coordinator are not wired to the TV or exposed on a socket.
-Next: design the authenticated Core bridge and native player lifecycle, then
-validate mpv focus handoff, seek, resume, and codec diagnostics on the target
-using an original 1080p fixture. Target hardware and the Phase 2 exit gate
-remain open.
+[ADR-0014](adr/0014-private-player-bridge.md) prototypes the private,
+authenticated player socket. The six real-socket tests cover authentication,
+competing connections, stream framing, stale ownership, redacted write failure,
+disconnect recovery and cleanup. On macOS ARM64, lint, typecheck, build,
+Electron sandbox, 27 unit/integration tests and 5 browser journeys passed.
+
+The socket is only opened by the test harness. Next: establish how the
+supervisor delivers credentials and authenticates the player process, then
+wire the native adapter and validate mpv focus handoff, seek, resume, and
+codec diagnostics on the target using an original 1080p fixture. Target
+hardware and the Phase 2 exit gate remain open.
 
 ## Required runbooks before v1
 

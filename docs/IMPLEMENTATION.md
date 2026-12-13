@@ -45,10 +45,18 @@ with a protocol double in place of the decoder. They cover file readiness,
 resume/seek, pause and track commands, out-of-order replies, EOF, malformed
 traffic and bounded shutdown. No mpv executable was available on the Mac.
 
-The socket and native adapter are not wired into the TV demo. Next: integrate
-the Core bridge with desktop lifecycle and credential delivery, then validate
-mpv focus handoff, seek, resume, and codec diagnostics on the target using an
-original 1080p fixture. Target hardware and the Phase 2 exit gate remain open.
+[ADR-0016](adr/0016-desktop-playback-lifecycle.md) combines the authenticated
+Core bridge, SQLite progress, and the native adapter in a desktop lifecycle
+prototype. Six additional integration cases cover persisted resume, periodic
+and final writes, EOF, disconnect, failed launch/write, and authentication.
+On macOS ARM64, lint, typecheck, build, Electron sandbox, 41 unit/integration
+tests and 5 browser journeys passed. Playback was exercised with a protocol
+double, not a real decoder.
+
+The TV demo still uses mocks. Next: wire trusted supervisor credential and
+source delivery, then validate mpv focus handoff, seek, resume and codec
+diagnostics on the target using an original 1080p fixture. Target hardware and
+the Phase 2 exit gate remain open.
 
 ## Required runbooks before v1
 

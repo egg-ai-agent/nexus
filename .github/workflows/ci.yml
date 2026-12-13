@@ -41,6 +41,18 @@ jobs:
           TMPDIR: ${{ runner.temp }}
         run: bash tools/bootguard/rehearse-uefi.sh
 
+  network-isolation-fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install synthetic lab tools on the disposable runner
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends wireguard-tools nftables tcpdump iproute2 iputils-ping
+      - name: Verify WireGuard underlay capture with no host connectivity
+        run: sudo env GITHUB_ACTIONS=true NEXUS_NETWORK_CI=1 unshare --mount --net --propagation private -- bash tools/network/verify-isolated-tunnel.sh
+
   tv-scaffold:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

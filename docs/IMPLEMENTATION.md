@@ -118,6 +118,11 @@ Independent software work includes the
 and the [packaged graphical service rehearsal](runbooks/graphical-viewer-vm.md).
 Importing a profile does not activate a tunnel. The graphical job uses an
 isolated X server and a playback protocol double, not a real login or TV.
+The [offline provider catalog](adr/0033-offline-content-provider-contract.md)
+validates authorised imports and fixture discovery separately from transfer.
+The [synthetic tunnel lab](adr/0035-isolated-wireguard-packet-rehearsal.md)
+exercises a private WireGuard underlay with packet capture and failure
+injection. Neither makes a real peer or VPN connection.
 
 ## Release checklist
 

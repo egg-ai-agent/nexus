@@ -1,6 +1,7 @@
 """Drive one isolated QEMU UEFI guest; QMP attaches only generated test media."""
 
 import json
+import re
 import socket
 import subprocess
 import sys
@@ -62,7 +63,7 @@ def rehearse(kernel: str) -> None:
         "-drive", "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd",
         "-drive", "if=pflash,format=raw,file=vars.fd",
         "-kernel", kernel, "-initrd", "initramfs.gz",
-        "-append", "console=ttyS0,115200 quiet",
+        "-append", "console=ttyS0,115200 loglevel=4",
         "-drive", "if=virtio,file=root.img,format=raw",
         "-device", "qemu-xhci,id=usb",
     ]
@@ -101,4 +102,9 @@ if __name__ == "__main__":
         rehearse(sys.argv[1])
     except (OSError, RuntimeError, ValueError) as error:
         print(f"::error title=BootGuard UEFI rehearsal::{error}", file=sys.stderr)
+        trace = Path("serial.log")
+        if trace.is_file():
+            serial = re.sub(r"\x1b\[[0-?]*[ -/]*[@-~]", "", trace.read_text(errors="replace"))
+            excerpt = serial.replace("%", "%25").replace("\r", "").splitlines()[-16:]
+            print("::error title=BootGuard guest serial::" + "%0A".join(excerpt)[-1800:], file=sys.stderr)
         sys.exit(1)

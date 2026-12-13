@@ -13,7 +13,12 @@ else
     printf '%s\n' 'NEXUS FIXTURE NOT BOOTED VIA UEFI'
     while :; do sleep 60; done
 fi
-while IFS= read -r driver; do modprobe "$driver"; done < /etc/bootguard-modules
+while IFS= read -r driver; do
+    if ! modprobe "$driver"; then
+        printf 'NEXUS FIXTURE DRIVER FAILED: %s\n' "$driver"
+        while :; do sleep 60; done
+    fi
+done < /etc/bootguard-modules
 if /sbin/bootguard-unlock && [ -b /dev/mapper/nexus-root ]; then
     printf '%s\n' 'NEXUS LUKS2 MAPPING OPEN'
 else

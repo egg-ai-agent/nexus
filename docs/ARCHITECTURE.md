@@ -144,6 +144,12 @@ nexus/
   docs/runbooks/            # install, recovery, update, diagnostics
 ```
 
+The [offline provider catalog](adr/0033-offline-content-provider-contract.md)
+and [WireGuard profile importer](adr/0034-bounded-wireguard-profile-import.md)
+are separate from network activation or any transfer worker. The
+[isolated underlay rehearsal](adr/0035-isolated-wireguard-packet-rehearsal.md)
+checks a synthetic topology, not production namespace enforcement.
+
 ## 8. Build, USB install and updates
 
 [Nexus BootGuard](adr/0031-full-disk-encryption-and-physical-usb-boot-authentication.md)

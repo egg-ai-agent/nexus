@@ -25,11 +25,12 @@ export async function prepareViewerArchives(
   const inventory = new Map<string, { source: string; metadata: Awaited<ReturnType<typeof readDebianMetadata>> }>();
   for (const filename of filenames) {
     const path = join(root, filename);
-    const metadata = await readMetadata(path);
+    const metadata = await readMetadata(path).catch(() => {
+      throw new ArchiveError('Cannot read an amd64 or architecture-independent Debian package identity');
+    });
     const name = `${metadata.package}.deb`;
-    if (!releaseArtifactName.safeParse(name).success || inventory.has(name)) {
-      throw new ArchiveError('Archive names must identify unique release packages');
-    }
+    if (!releaseArtifactName.safeParse(name).success) throw new ArchiveError('A Debian package has no safe release filename');
+    if (inventory.has(name)) throw new ArchiveError(`Archive names must identify unique release packages: ${metadata.package}`);
     inventory.set(name, { source: path, metadata });
   }
   if (inventory.get('nexus-local-viewer.deb')?.metadata.architecture !== 'amd64') {

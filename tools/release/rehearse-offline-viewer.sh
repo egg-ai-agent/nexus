@@ -51,11 +51,22 @@ apt-get --assume-yes --download-only --no-install-recommends --no-remove \
 sha256sum --check /work/base-status.sha256
 (cd /var/lib/apt/lists && sha256sum -- *_InRelease) > /work/ubuntu-indices.sha256
 install -m 0644 /work/seed.deb /work/downloads/nexus-local-viewer.deb
-find /tmp/viewer-cache -maxdepth 1 -type f -name '*.deb' -exec install -m 0644 -t /work/downloads -- {} +
+for archive in /tmp/viewer-cache/*.deb; do
+  if [[ -f "$archive" ]] && ! cmp --silent -- /work/seed.deb "$archive"; then
+    install -m 0644 -t /work/downloads -- "$archive"
+  fi
+done
 DOWNLOAD
 
 phase='archive inventory'
-npm run --silent prepare:viewer-archives -- "$scratch/downloads" "$scratch/artifacts"
+if ! npm run --silent prepare:viewer-archives -- "$scratch/downloads" "$scratch/artifacts" > "$scratch/inventory.log" 2>&1; then
+  cat "$scratch/inventory.log"
+  count=$(find "$scratch/downloads" -maxdepth 1 -name '*.deb' -type f -printf . | wc -c)
+  reason=$(grep -E '^(Too many Debian archives|Download directory must|Cannot read an amd64|A Debian package has no safe|Archive names must identify unique|The amd64 Nexus viewer archive|Cannot prepare the archive inventory)' "$scratch/inventory.log" | tail -n 1 || true)
+  printf '::error title=Offline archive inventory::%s archives. %s\n' "$count" "${reason:-See the inventory command output.}" >&2
+  exit 1
+fi
+cat "$scratch/inventory.log"
 
 phase='network-disabled verification container'
 docker run --rm --pull=never --platform linux/amd64 --network none --interactive \
@@ -110,7 +121,7 @@ sha256sum --check /tmp/installed-status.sha256
 OFFLINE
 
 phase='publish rehearsal evidence'
-rm -rf -- "$scratch/downloads" "$scratch/seed.deb"
+rm -rf -- "$scratch/downloads" "$scratch/seed.deb" "$scratch/inventory.log"
 mv --no-clobber --no-target-directory -- "$scratch" "$destination"
 test ! -e "$scratch"
 echo 'Offline install and no-change reapply passed on the recorded Ubuntu base.'

@@ -14,7 +14,7 @@ const packageMetadata = z.object({
   version: z.string().regex(/^(?:[0-9]+:)?[0-9][a-zA-Z0-9.+~:-]{0,126}$/),
   architecture: z.enum(['amd64', 'all']),
 }).strict();
-const dependencyLock = z.object({
+export const releaseDependencyLockSchema = z.object({
   schemaVersion: z.literal(1),
   archives: z.record(z.string(), packageMetadata),
 }).strict();
@@ -121,7 +121,7 @@ export async function inspectProvisioningInputs(
   } catch {
     throw new PreflightError('Invalid dependency lock');
   }
-  const result = dependencyLock.safeParse(parsed);
+  const result = releaseDependencyLockSchema.safeParse(parsed);
   if (!result.success) throw new PreflightError('Invalid dependency lock');
   const { archives } = result.data;
   const packages = manifest.artifacts.filter(file => file.role === 'package');

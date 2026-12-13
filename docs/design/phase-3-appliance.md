@@ -24,6 +24,8 @@ authorization to install on the target.
   only signed local archives. [Verified release staging](../runbooks/stage-verified-release.md)
   publishes a reverified copy to an owner-only, versioned store. Package
   installation, activation, and rollback remain pending.
+  [Manifest authoring](../runbooks/author-release-manifest.md) prepares exact
+  bytes for a separate offline signer; the command never receives a private key.
 - **Runtime identities:** Core owns its SQLite database and socket in a
   private runtime directory. A dedicated viewer owns the Xorg graphical
   session and launches Electron as a user service; mpv runs under the same

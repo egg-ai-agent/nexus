@@ -134,6 +134,9 @@ Install/backup, recovery login, update/rollback, VPN setup and leak verification
   identities, setup ordering, rollback and VM acceptance.
 - Independent work: the [read-only signed artifact verifier](runbooks/offline-release-verification.md)
   checks Ed25519 signatures, strict manifest metadata and SHA-256 integrity.
+  The [manifest authoring tool](runbooks/author-release-manifest.md) renders
+  deterministic unsigned bytes from an exact package inventory, without
+  accessing signing keys.
   The [host preflight](runbooks/provisioning-preflight.md) checks Ubuntu
   24.04 amd64, staging bytes, and signed archive metadata. Local verification:
   57 tests passed (one Linux-only Debian archive case skipped on macOS),

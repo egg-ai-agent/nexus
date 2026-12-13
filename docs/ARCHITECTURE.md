@@ -148,7 +148,9 @@ nexus/
 
 The [unsigned viewer package rehearsal](runbooks/build-viewer-package.md)
 exercises packaging and sandboxed startup of the same-user viewer on Ubuntu
-amd64 without installing it. It is not the split-account deployment below.
+amd64 without installing it on the host. The [offline dependency rehearsal](runbooks/rehearse-offline-viewer.md)
+tests install and reapply on a clean container with no networking, not the
+split-account appliance deployment below.
 
 Mac: run frontend and mocked provider interfaces; real Linux network/systemd/VA-API tests never inferred from macOS. CI uses native Linux x64 runner matching Ubuntu 24.04, pinned runtime/dependencies, lint/unit/integration tests, clean package build, SBOM, checksums and signed manifest. Signing key kept outside repo, use restricted release workflow and owner-controlled trust root. VM smoke test verified installer; manual acceptance on physical PC. Initial install: official Ubuntu amd64 USB, verify publisher checksum/signature, try live session, backup and confirm disk erase, install base, run verified idempotent provisioning bundle from second USB/partition or LAN. Phase 8 enhancement: custom Ubuntu Autoinstall ISO with explicit interactive storage/erase confirmation and owner credential setup [R3]. Installer never contains VPN keys or default passwords; no unattended first-boot internet download of unsigned code. Test no network, wrong architecture, interrupted install, multiple disks, USB not erased accidentally. Document boot menu/UEFI and restore path. Custom logo optional after stable boot.
 

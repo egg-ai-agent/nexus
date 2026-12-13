@@ -29,7 +29,8 @@
     "snapshot:state": "tsc -p tsconfig.native-smoke.json && node dist/native-smoke/tools/state-snapshot.mjs",
     "render:viewer-unit": "node tools/provision/viewer-unit.mts",
     "render:release-manifest": "tsc -p tsconfig.release.json && node dist/release/render-manifest.mjs",
-    "build:viewer-deb": "node tools/release/build-viewer-deb.mts"
+    "build:viewer-deb": "node tools/release/build-viewer-deb.mts",
+    "prepare:viewer-archives": "tsc -p tsconfig.release.json && node dist/release/prepare-viewer-archives.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

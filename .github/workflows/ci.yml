@@ -32,7 +32,7 @@ jobs:
           sudo chmod 4755 node_modules/electron/dist/chrome-sandbox
       - run: xvfb-run -a npm run verify:desktop
       - run: xvfb-run -a npm run verify:local-desktop
-      - name: Build and smoke-test the unsigned amd64 package without installing
+      - name: Build, extract and rehearse offline installation of the amd64 viewer
         shell: bash
         run: |
           package_dir="$(mktemp -d)"
@@ -60,6 +60,14 @@ jobs:
           sudo chmod 4755 "$sandbox"
           smoke="$PWD/tools/verify-local-desktop.mjs"
           (cd "$package_dir" && xvfb-run -a node "$smoke" "$runtime")
+          bash tools/release/rehearse-offline-viewer.sh "$archive" "$package_dir"
+          rehearsal="$package_dir/viewer-offline-rehearsal"
+          packages=$(node -p 'Object.keys(require(process.argv[1]).archives).length' "$rehearsal/artifacts/dependency-lock.json")
+          {
+            echo '### Offline viewer package rehearsal'
+            printf 'Base: `%s`\n\n' "$(cat "$rehearsal/base-image.txt")"
+            printf '%s exact package versions installed with no networking. Incomplete bundle rejected; reapply left package state unchanged.\n' "$packages"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   viewer-lifecycle:
     runs-on: ubuntu-24.04

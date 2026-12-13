@@ -28,8 +28,11 @@ authorization to install on the target.
   bytes for a separate offline signer; the command never receives a private key.
   The [unsigned viewer package rehearsal](../runbooks/build-viewer-package.md)
   puts the existing same-user runtime under `/opt/nexus/viewer` and tests it
-  from a scratch extraction. This is not an offline dependency bundle or
-  the production split-account service package.
+  from a scratch extraction. The [offline dependency rehearsal](../runbooks/rehearse-offline-viewer.md)
+  builds the unsigned archive closure for one recorded Ubuntu base, then
+  exercises install and reapply in a separate network-disabled container.
+  Neither check validates the installed VM baseline or the production
+  split-account service package.
 - **Runtime identities:** Core owns its SQLite database and socket in a
   private runtime directory. A dedicated viewer owns the Xorg graphical
   session and launches Electron as a user service; mpv runs under the same

@@ -35,8 +35,10 @@ for a future VM install; this package ships no active unit, library manifest,
 media, or credentials. It still uses the same-user Core and viewer arrangement.
 
 The package is unsigned and its dependency metadata is not an offline
-dependency lock. Before distribution, validate dependency closure on a clean
-Ubuntu base, audit licences and the SBOM, and prepare the exact
+dependency lock. Use the [offline container rehearsal](rehearse-offline-viewer.md)
+to assemble and check the downloaded closure on a recorded Ubuntu base.
+Before distribution, validate against the installed VM baseline, audit
+licences and the SBOM, and prepare the exact
 [release manifest](author-release-manifest.md) for offline signing. See
 [ADR-0028](../adr/0028-amd64-viewer-package.md). The extraction check does
 not satisfy the appliance install, graphical login, boot or recovery gates.

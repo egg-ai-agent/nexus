@@ -136,10 +136,12 @@ checkpoint, automatic restart and resume after an injected crash). It
 did not pass the UEFI unlock check. [Run #47's UEFI job](https://github.com/egg-ai-agent/nexus/actions/runs/49141131448/job/151166073013)
 passed both hot-plug unlock after a failed attempt and keyboardless cold
 unlock in QEMU. [Run #49](https://github.com/egg-ai-agent/nexus/actions/runs/49142444788)
-passed the next step: handoff to read-only encrypted fixture userspace
-after the same USB checks. A production encrypted root, signed boot and
-handoff to the graphical session are still open.
-Local verification passed 161 unit
+passed handoff to read-only encrypted fixture userspace after the same USB
+checks. [Run #54's UEFI job](https://github.com/egg-ai-agent/nexus/actions/runs/49144570434/job/151177096216)
+repeated those checks with Secure Boot enforced and confirmed firmware
+rejected a tampered signed UKI. A full encrypted Ubuntu installation,
+graphical handoff in the same guest and production signing remain open.
+Local verification passed 165 unit
 and integration tests (4 Linux-only skipped) and all 6 browser journeys.
 
 ## Release checklist

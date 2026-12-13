@@ -16,7 +16,12 @@ without keyboard input.
 then passed both paths through a read-only ext4 mount and `switch_root`
 to PID 1 stored on the encrypted fixture root. A separate guest provisioned
 that filesystem, and normal boot did not carry its formatting helper or
-seed archive. The fixture did not start the appliance or enforce Secure Boot.
+seed archive. That run did not start the appliance or enforce Secure Boot.
+[Run #54](https://github.com/egg-ai-agent/nexus/actions/runs/49144570434/job/151177096216)
+passed those USB-to-root paths with Secure Boot enforced under OVMF. It
+also verified that firmware rejected the tampered signed UKI on the
+designated EFI boot entry even with a valid emulated USB key attached.
+No physical USB device or production signing key was used.
 Use an isolated Ubuntu 24.04 amd64 UEFI VM with disposable virtual disks,
 separate virtual installer and removable-key media, and no host storage
 passthrough or shared credentials. Start with virtual USB insertion and

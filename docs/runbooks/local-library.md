@@ -42,6 +42,13 @@ a final save. If the player crashes, the last successfully recorded checkpoint
 is retained. Runtime errors shown to viewers intentionally omit paths and
 credentials.
 
+For a supervised shutdown, stop the launcher, not mpv or Electron directly.
+The supervisor waits for a desktop ready acknowledgement. On SIGINT or
+SIGTERM it requests a graceful stop and keeps Core available for the final
+checkpoint. An unready or unresponsive desktop is terminated after a bounded
+grace period and reported as failure. See
+[ADR-0025](../adr/0025-desktop-supervisor-lifecycle.md).
+
 For an isolated software check, use the same command with `--verify` and a
 short, approved fixture and scratch state directory. It opens the real
 sandboxed desktop renderer, plays the first title, stops it, and checks

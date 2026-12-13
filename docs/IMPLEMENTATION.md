@@ -32,6 +32,8 @@ release candidate. Phase rows are gates, not equal units of effort.
 Phase 8 is post-v1. See [PRD release acceptance](PRD.md#9-release-acceptance)
 and the [waiver-policy finding](PHASE-0-1.md#conflicts-and-decisions-needed):
 owner reconciliation is pending; do not count an unverified P0 as complete.
+The owner deferred the physical discovery and playback work; the gates remain
+open while hardware-independent development continues.
 
 ## Initial agent deliverables
 
@@ -147,7 +149,11 @@ Install/backup, recovery login, update/rollback, VPN setup and leak verification
   add independently verified SQLite copies and recovery to a new path.
   Local verification passed 70 tests and 6 browser journeys, along with lint,
   typecheck, both builds and both Electron checks. Three Linux-only cases
-  are configured in Ubuntu CI. Next, rehearse production install/reapply and
+  are configured in Ubuntu CI. The [desktop supervisor lifecycle](adr/0025-desktop-supervisor-lifecycle.md)
+  adds readiness acknowledgement and bounded grace for the final checkpoint
+  before process termination. Local verification then passed 75 tests,
+  6 browser journeys, builds, lint, typecheck and both Electron checks.
+  Next, rehearse production install/reapply and
   service recovery in an amd64 VM;
   design provider contracts with synthetic inputs; design namespace negative
   tests and packet-capture evidence using synthetic traffic only. Keep physical

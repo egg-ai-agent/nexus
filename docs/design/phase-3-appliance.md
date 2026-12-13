@@ -38,7 +38,9 @@ authorization to install on the target.
   preserve owner configuration and never enable networking for the future
   worker. Core failure shows offline/recovery status rather than looping
   indefinitely. Use bounded restart limits and persistent service logs with
-  redaction and storage limits.
+  redaction and storage limits. The [local supervisor handshake](../adr/0025-desktop-supervisor-lifecycle.md)
+  now supports readiness and bounded graceful stop. The future service unit
+  must signal the supervisor before terminating its children.
 - **Recovery and rollback:** Keep the prior verified release; checkpoint and
   back up the DB using a consistent SQLite copy before migrating. Test fresh
   installs, reapply, interrupted apply, invalid signatures, dependency gaps,

@@ -200,4 +200,24 @@ describe('PLAY-01 / PLAY-02 Core and native playback lifecycle', () => {
       await controller.close();
     }
   });
+
+  it('saves the active position when the desktop controller closes', async () => {
+    await writeFile(join(directory, 'normal.mp4'), 'protocol test placeholder');
+    const restoreFocus = vi.fn();
+    const controller = await createLocalController({
+      core: core(), positions: {},
+      library: {
+        executable: '/trusted/mpv', roots: { main: directory },
+        items: [{ id: mediaId, title: 'Approved clip', root: 'main', file: 'normal.mp4', durationMs }],
+      },
+    }, restoreFocus, options => startNativePlayback(options, openPlayer));
+    try {
+      await controller.command({ action: 'play', id: mediaId });
+      await controller.command({ action: 'seek', delta: 10_000 });
+    } finally {
+      await controller.close();
+    }
+    expect(store.readProgress(mediaId)?.positionMs).toBe(10_000);
+    expect(restoreFocus).not.toHaveBeenCalled();
+  });
 });

@@ -106,7 +106,7 @@ export async function createLocalController(input: unknown, restoreFocus: () => 
     async close() {
       closing = true;
       await pending;
-      await player?.stop();
+      if (await player?.stop() === 'failed') throw new Error('Could not finish local playback during shutdown');
     },
   };
 }

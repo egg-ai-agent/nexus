@@ -30,6 +30,7 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0022](0022-offline-apt-simulation.md) | Proposed | Offline APT dependency simulation |
 | [0023](0023-verified-release-staging.md) | Proposed | Verified release staging |
 | [0024](0024-sqlite-rollback-snapshots.md) | Proposed | Consistent SQLite rollback snapshots |
+| [0025](0025-desktop-supervisor-lifecycle.md) | Proposed | Bounded desktop supervisor lifecycle |
 
 
 Use [template](TEMPLATE.md) for new decisions.

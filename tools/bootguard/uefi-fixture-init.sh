@@ -19,8 +19,18 @@ while IFS= read -r driver; do
         while :; do sleep 60; done
     fi
 done < /etc/bootguard-modules
-if /sbin/bootguard-unlock && [ -b /dev/mapper/nexus-root ]; then
-    printf '%s\n' 'NEXUS LUKS2 MAPPING OPEN'
+if ! /sbin/bootguard-unlock || [ ! -b /dev/mapper/nexus-root ]; then
+    printf '%s\n' 'NEXUS FAILED CLOSED'
+    while :; do sleep 60; done
+fi
+printf '%s\n' 'NEXUS LUKS2 MAPPING OPEN'
+if [ -x /sbin/fixture-provision ]; then
+    /sbin/fixture-provision || printf '%s\n' 'NEXUS FAILED CLOSED'
+elif mount -t ext4 -o ro,noload /dev/mapper/nexus-root /newroot; then
+    for directory in /dev /proc /sys /run; do
+        mount -o move "$directory" "/newroot$directory"
+    done
+    exec switch_root /newroot /sbin/init
 else
     printf '%s\n' 'NEXUS FAILED CLOSED'
 fi

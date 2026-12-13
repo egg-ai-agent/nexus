@@ -160,7 +160,8 @@ only trusted boot content, not an unlock secret. A signed UKI is the proposed
 trust boundary for the kernel, initramfs and effective boot policy.
 Unverified pre-boot or recovery paths do not qualify for release.
 The [UEFI CI prototype](adr/0032-bootguard-uefi-prototype.md) opens a
-disposable guest mapping but does not replace the installed boot path.
+disposable guest mapping and hands off to read-only fixture userspace.
+It does not replace the installed boot path.
 
 BootGuard passes a narrowly scoped physical USB credential to cryptsetup;
 failure keeps the mapper closed and displays the locked screen until a valid

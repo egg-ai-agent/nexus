@@ -1,4 +1,4 @@
-"""Drive one isolated QEMU UEFI guest; QMP attaches only generated test media."""
+"""Provision and boot an encrypted test root in isolated QEMU UEFI guests."""
 
 import json
 import re
@@ -13,6 +13,8 @@ from typing import BinaryIO
 LOCKED = "SYSTEM VOLUME LOCKED"
 REJECTED = "USB KEY NOT ACCEPTED"
 UNLOCKED = "NEXUS LUKS2 MAPPING OPEN"
+ROOT_READY = "NEXUS ENCRYPTED ROOT USERSPACE"
+PROVISIONED = "NEXUS ENCRYPTED FIXTURE ROOT PROVISIONED"
 
 
 def connect(path: str, guest: subprocess.Popen[bytes]) -> socket.socket:
@@ -57,7 +59,7 @@ def wait_for(marker: str, guest: subprocess.Popen[bytes], timeout: int = 35) -> 
     raise RuntimeError(f"Guest did not reach {marker}")
 
 
-def rehearse(kernel: str, *, preinserted: bool) -> None:
+def rehearse(kernel: str, *, preinserted: bool, provision: bool = False) -> None:
     # Each scenario must start with a fresh firmware state and serial log.
     Path("serial.log").unlink(missing_ok=True)
     Path("qmp.sock").unlink(missing_ok=True)
@@ -69,7 +71,7 @@ def rehearse(kernel: str, *, preinserted: bool) -> None:
         "-qmp", "unix:qmp.sock,server=on,wait=off",
         "-drive", "if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd",
         "-drive", "if=pflash,format=raw,file=vars.fd",
-        "-kernel", kernel, "-initrd", "initramfs.gz",
+        "-kernel", kernel, "-initrd", "provision.gz" if provision else "initramfs.gz",
         "-append", "console=ttyS0,115200 loglevel=4",
         "-drive", "if=virtio,file=root.img,format=raw",
         "-device", "qemu-xhci,id=usb",
@@ -81,26 +83,28 @@ def rehearse(kernel: str, *, preinserted: bool) -> None:
     guest = subprocess.Popen(options, stdin=subprocess.DEVNULL)
     try:
         if preinserted:
-            output = wait_for(UNLOCKED, guest, timeout=90)
-            if "NEXUS UEFI FIXTURE" not in output:
-                raise RuntimeError("Guest did not unlock via UEFI")
-            print("UEFI guest unlocked with a pre-inserted valid key without input.")
+            output = wait_for(PROVISIONED if provision else ROOT_READY, guest, timeout=90)
+            if "NEXUS UEFI FIXTURE" not in output or UNLOCKED not in output:
+                raise RuntimeError("Guest did not reach encrypted root via UEFI")
+            if not provision:
+                print("UEFI guest entered encrypted root userspace with a pre-inserted key and no input.")
             return
         with connect("qmp.sock", guest) as client, client.makefile("rwb") as stream:
             json.loads(stream.readline())
             command(stream, "qmp_capabilities", {})
             output = wait_for(LOCKED, guest, timeout=90)
-            if "NEXUS UEFI FIXTURE" not in output or UNLOCKED in output:
+            if "NEXUS UEFI FIXTURE" not in output or UNLOCKED in output or ROOT_READY in output:
                 raise RuntimeError("Guest did not reach the locked state via UEFI")
             command(stream, "device_add", {"driver": "usb-storage", "drive": "wrong", "bus": "usb.0", "id": "wrong-key"})
-            if UNLOCKED in wait_for(REJECTED, guest):
+            rejected = wait_for(REJECTED, guest)
+            if UNLOCKED in rejected or ROOT_READY in rejected:
                 raise RuntimeError("Guest opened the volume using an invalid key")
             command(stream, "device_del", {"id": "wrong-key"})
             command(stream, "device_add", {"driver": "usb-storage", "drive": "valid", "bus": "usb.0", "id": "valid-key"})
-            output = wait_for(UNLOCKED, guest)
-            if output.count("NEXUS UEFI FIXTURE") != 1:
-                raise RuntimeError("Valid hot-plug did not unlock within the initial boot")
-            print("UEFI guest stayed locked without a key, rejected the wrong USB key and unlocked LUKS2 on valid USB hot-plug.")
+            output = wait_for(ROOT_READY, guest)
+            if output.count("NEXUS UEFI FIXTURE") != 1 or UNLOCKED not in output:
+                raise RuntimeError("Valid hot-plug did not reach encrypted userspace within the initial boot")
+            print("UEFI guest stayed locked without a key, rejected a wrong key and entered encrypted userspace after valid hot-plug.")
     finally:
         guest.terminate()
         try:
@@ -114,6 +118,7 @@ def rehearse(kernel: str, *, preinserted: bool) -> None:
 
 if __name__ == "__main__":
     try:
+        rehearse(sys.argv[1], preinserted=True, provision=True)
         rehearse(sys.argv[1], preinserted=False)
         rehearse(sys.argv[1], preinserted=True)
     except (OSError, RuntimeError, ValueError) as error:

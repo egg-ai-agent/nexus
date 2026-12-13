@@ -14,7 +14,7 @@ kernel=${NEXUS_GUEST_KERNEL:?Missing the staged Ubuntu fixture kernel}
 test -r "$kernel"
 release=${kernel##*/vmlinuz-}
 tree="$scratch/initramfs"
-mkdir -p "$tree"/{bin,sbin,etc,proc,sys,dev,run} "$tree/lib/modules/$release"
+mkdir -p "$tree"/{bin,sbin,etc,proc,sys,dev,run,newroot} "$tree/lib/modules/$release"
 
 copy_program() {
   local source=$1 destination=$2 dependency
@@ -24,12 +24,12 @@ copy_program() {
   done < <(ldd "$source" | awk '$2 == "=>" && $3 ~ /^\// {print $3} $1 ~ /^\// {print $1}')
 }
 install -m 0755 /bin/busybox "$tree/bin/busybox"
-for applet in sh mount umount mkdir sleep readlink stat; do ln -s busybox "$tree/bin/$applet"; done
+for applet in sh mount umount mkdir sleep readlink stat switch_root; do ln -s busybox "$tree/bin/$applet"; done
 copy_program "$(command -v cryptsetup)" sbin/cryptsetup
 copy_program "$(command -v kmod)" bin/kmod
 ln -s kmod "$tree/bin/modprobe"
 ln -s ../bin/kmod "$tree/sbin/modprobe"
-drivers=(virtio_pci virtio_blk xhci_pci usb_storage sd_mod dm_crypt aes_generic ecb xts vfat nls_cp437 nls_iso8859-1)
+drivers=(virtio_pci virtio_blk xhci_pci usb_storage sd_mod dm_crypt aes_generic ecb xts vfat nls_cp437 nls_iso8859-1 ext4)
 for driver in "${drivers[@]}"; do
   dependencies=$(modprobe --set-version "$release" --show-depends "$driver")
   while read -r operation module _; do
@@ -64,5 +64,20 @@ for medium in valid wrong; do
   mcopy -i "$medium.img" "$medium.key" ::NEXUS.KEY
 done
 rm -- valid.key wrong.key
-(cd "$tree" && find . -print0 | cpio --null -o -H newc --quiet | gzip > "$scratch/initramfs.gz")
+pack_initramfs() {
+  (cd "$tree" && find . -print0 | cpio --null -o -H newc --quiet | gzip > "$scratch/$1")
+}
+pack_initramfs initramfs.gz
+
+# Only the provisioning image has mkfs, the seed filesystem, and its helper.
+mkdir -p "$scratch/fixture-root"/{bin,sbin,etc,dev,proc,sys,run}
+install -m 0755 /bin/busybox "$scratch/fixture-root/bin/busybox"
+for applet in sh grep sleep; do ln -s busybox "$scratch/fixture-root/bin/$applet"; done
+install -m 0755 "$source_dir/uefi-root-init.sh" "$scratch/fixture-root/sbin/init"
+touch "$scratch/fixture-root/etc/nexus-encrypted-root-fixture"
+tar -cf "$tree/fixture-root.tar" -C "$scratch/fixture-root" .
+copy_program "$(command -v mkfs.ext4)" sbin/mkfs.ext4
+for applet in tar sync; do ln -s busybox "$tree/bin/$applet"; done
+install -m 0755 "$source_dir/uefi-fixture-provision.sh" "$tree/sbin/fixture-provision"
+pack_initramfs provision.gz
 python3 "$source_dir/verify-uefi.py" "$kernel"

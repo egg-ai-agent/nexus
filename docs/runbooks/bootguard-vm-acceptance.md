@@ -11,8 +11,12 @@ passed that isolated keyslot test for `7a3ad7a`.
 also passed locked boot, wrong emulated USB rejection and valid USB
 hot-plug against a real LUKS2 mapping in an offline QEMU/OVMF guest. A
 second guest cold booted with the valid key already attached and unlocked
-without keyboard input. These guests did not mount root, start the
-appliance, or enforce Secure Boot.
+without keyboard input.
+[Run #49](https://github.com/egg-ai-agent/nexus/actions/runs/49142444788/job/151170260173)
+then passed both paths through a read-only ext4 mount and `switch_root`
+to PID 1 stored on the encrypted fixture root. A separate guest provisioned
+that filesystem, and normal boot did not carry its formatting helper or
+seed archive. The fixture did not start the appliance or enforce Secure Boot.
 Use an isolated Ubuntu 24.04 amd64 UEFI VM with disposable virtual disks,
 separate virtual installer and removable-key media, and no host storage
 passthrough or shared credentials. Start with virtual USB insertion and

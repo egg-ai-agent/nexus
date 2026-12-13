@@ -130,7 +130,10 @@ capture) and the packaged graphical test (normal sandbox, final SQLite
 checkpoint, automatic restart and resume after an injected crash). It
 did not pass the UEFI unlock check. [Run #47's UEFI job](https://github.com/egg-ai-agent/nexus/actions/runs/49141131448/job/151166073013)
 passed both hot-plug unlock after a failed attempt and keyboardless cold
-unlock in QEMU. Encrypted root handoff and signed boot are still open.
+unlock in QEMU. [Run #49](https://github.com/egg-ai-agent/nexus/actions/runs/49142444788)
+passed the next step: handoff to read-only encrypted fixture userspace
+after the same USB checks. A production encrypted root, signed boot and
+handoff to the graphical session are still open.
 Local verification passed 161 unit
 and integration tests (4 Linux-only skipped) and all 6 browser journeys.
 

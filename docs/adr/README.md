@@ -16,5 +16,7 @@ Number files `NNNN-short-title.md`. Status: Proposed → Accepted or Rejected; a
 | [0008](0008-build-deployment.md) | Proposed | Cross-platform build and deployment |
 | [0009](0009-admin-security.md) | Proposed | Local-first management security |
 | [0010](0010-updates-recovery.md) | Proposed | Verified updates and rollback |
+| [0011](0011-mock-tv-boundary.md) | Proposed | Phase 1 mock boundary and tooling |
+
 
 Use [template](TEMPLATE.md) for new decisions.

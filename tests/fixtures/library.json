@@ -1,0 +1,32 @@
+[
+  {
+    "id": "the-quiet-north", "kind": "movie", "title": "The Quiet North", "year": 2026,
+    "synopsis": "At a remote Arctic listening station, a lone engineer picks up a signal that shouldn’t exist.",
+    "artwork": "north", "genre": "Sci-fi", "duration": 5880, "quality": "1080p SDR", "source": "local", "progress": 2100
+  },
+  {
+    "id": "night-transit", "kind": "movie", "title": "Night Transit", "year": 2025,
+    "synopsis": "Two strangers cross a sleeping city to return a mysterious parcel before the last train.",
+    "artwork": "city", "genre": "Thriller", "duration": 5460, "quality": "1080p SDR", "source": "restricted"
+  },
+  {
+    "id": "a-place-in-the-sun", "kind": "movie", "title": "The Last Observatory", "year": 2025,
+    "synopsis": "On the eve of closure, a desert observatory makes one final attempt to capture the night sky.",
+    "artwork": "desert", "genre": "Documentary", "duration": 3840, "quality": "1080p SDR", "source": "local", "progress": 760
+  },
+  {
+    "id": "weatherline", "kind": "series", "title": "Weatherline", "year": 2026,
+    "synopsis": "Along an unforgiving coast, an isolated lighthouse keeps watch as the seasons turn.",
+    "artwork": "coast", "genre": "Drama"
+  },
+  {
+    "id": "weatherline-first-light", "kind": "episode", "seriesId": "weatherline", "season": 1, "number": 1,
+    "title": "First Light", "year": 2026, "synopsis": "A new keeper arrives just as the ferry service is suspended.",
+    "artwork": "coast", "genre": "Drama", "duration": 2640, "quality": "1080p SDR", "source": "local", "progress": 360
+  },
+  {
+    "id": "weatherline-storm-glass", "kind": "episode", "seriesId": "weatherline", "season": 1, "number": 2,
+    "title": "Storm Glass", "year": 2026, "synopsis": "The barometer drops, and a familiar vessel fails to return.",
+    "artwork": "coast", "genre": "Drama", "duration": 2760, "quality": "1080p SDR", "source": "missing"
+  }
+]

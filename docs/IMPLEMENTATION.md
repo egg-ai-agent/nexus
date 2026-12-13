@@ -108,6 +108,11 @@ under the [BootGuard acceptance matrix](runbooks/bootguard-vm-acceptance.md).
 The existing package and container rehearsals do not qualify. Do not modify
 the physical target or the development Mac for these tests.
 
+The [UEFI unlock prototype](adr/0032-bootguard-uefi-prototype.md) exercises
+the initramfs credential path separately from production installation and
+the graphical session. Use the [physical acceptance checklist](runbooks/physical-acceptance.md)
+to track device-only release gates independently of software and VM work.
+
 ## Release checklist
 
 - [ ] BootGuard VM and physical acceptance passed, with encrypted layout, locked boot, authenticated recovery and policy-preserving rollback.

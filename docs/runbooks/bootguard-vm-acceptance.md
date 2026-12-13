@@ -1,7 +1,7 @@
 # Nexus BootGuard: disposable VM acceptance
 
-**Full pre-boot matrix: not run.** The early-boot implementation does not
-yet exist. The [unprivileged Linux regression](../../tools/bootguard/verify-luks-keyslots.sh)
+**Full pre-boot matrix: not run.** The [UEFI unlock prototype](../adr/0032-bootguard-uefi-prototype.md)
+does not start the installed OS or enforce Secure Boot. The [unprivileged Linux regression](../../tools/bootguard/verify-luks-keyslots.sh)
 is only a LUKS2 keyslot test: it generates throwaway keys and creates a new
 regular file, exercises authentication and rotation with cryptsetup, and
 never creates a live mapping. It is not an installer.

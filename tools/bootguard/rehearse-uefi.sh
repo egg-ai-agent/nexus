@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Build an isolated test initramfs and run it against private raw guest images.
+set -euo pipefail
+umask 077
+if [[ $# != 0 || $EUID == 0 || $(uname -s) != Linux || $(uname -m) != x86_64 || ${GITHUB_ACTIONS:-} != true ]]; then
+  echo 'Use the disposable Linux amd64 CI runner as an unprivileged user.' >&2
+  exit 1
+fi
+source_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+scratch=$(mktemp -d)
+trap 'rm -rf -- "$scratch"' EXIT
+cd -- "$scratch"
+kernel=${NEXUS_GUEST_KERNEL:?Missing the staged Ubuntu fixture kernel}
+test -r "$kernel"
+release=${kernel##*/vmlinuz-}
+tree="$scratch/initramfs"
+mkdir -p "$tree"/{bin,sbin,etc,proc,sys,dev,run} "$tree/lib/modules/$release"
+
+copy_program() {
+  local source=$1 destination=$2 dependency
+  install -D -m 0755 "$source" "$tree/$destination"
+  while IFS= read -r dependency; do
+    install -D -m 0755 "$dependency" "$tree/$dependency"
+  done < <(ldd "$source" | awk '$2 == "=>" && $3 ~ /^\// {print $3} $1 ~ /^\// {print $1}')
+}
+install -m 0755 /bin/busybox "$tree/bin/busybox"
+for applet in sh mount umount mkdir sleep readlink stat; do ln -s busybox "$tree/bin/$applet"; done
+copy_program "$(command -v cryptsetup)" sbin/cryptsetup
+copy_program "$(command -v kmod)" bin/kmod
+ln -s kmod "$tree/bin/modprobe"
+drivers=(virtio_pci virtio_blk xhci_pci usb_storage sd_mod dm_crypt aes_generic xts vfat nls_cp437 nls_iso8859-1)
+for driver in "${drivers[@]}"; do
+  dependencies=$(modprobe --set-version "$release" --show-depends "$driver")
+  while read -r operation module _; do
+    if [[ $operation == insmod ]]; then
+      install -D -m 0644 "$module" "$tree/lib/modules/$release/${module#*/modules/$release/}"
+    fi
+  done <<< "$dependencies"
+done
+cp "/lib/modules/$release"/modules.{builtin,builtin.modinfo,order} "$tree/lib/modules/$release/"
+depmod -b "$tree" "$release"
+printf '%s\n' "${drivers[@]}" > "$tree/etc/bootguard-modules"
+install -m 0755 "$source_dir/unlock-root.sh" "$tree/sbin/bootguard-unlock"
+install -m 0755 "$source_dir/uefi-fixture-init.sh" "$tree/init"
+
+truncate -s 64M root.img
+head -c 32 /dev/urandom > valid.key
+head -c 32 /dev/urandom > wrong.key
+cryptsetup luksFormat --type luks2 --batch-mode --iter-time 250 --key-file valid.key root.img
+cryptsetup luksUUID root.img > "$tree/etc/bootguard-root.uuid"
+for medium in valid wrong; do
+  truncate -s 8M "$medium.img"
+  mformat -i "$medium.img" ::
+  mcopy -i "$medium.img" "$medium.key" ::NEXUS.KEY
+done
+rm -- valid.key wrong.key
+(cd "$tree" && find . -print0 | cpio --null -o -H newc --quiet | gzip > "$scratch/initramfs.gz")
+cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+python3 "$source_dir/verify-uefi.py" "$kernel"

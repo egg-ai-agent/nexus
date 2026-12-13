@@ -24,7 +24,7 @@ release candidate. Phase rows are gates, not equal units of effort.
 |---|---|---|
 | 0 — Discovery | Repository and CI are set up. Owner review and non-destructive live-USB discovery on the physical target are still open. | [Baseline review](PHASE-0-1.md), [ADR-0001](adr/0001-linux-appliance.md), INST-01 |
 | 1 — UI scaffold | Local Electron sandbox and keyboard journeys passed. This verifies the mock boundary, not real playback, remote hardware or production VPN behavior. | [Phase 1 test evidence](PHASE-0-1.md#implementation-and-verification--2026-12-13), [ADR-0011](adr/0011-mock-tv-boundary.md), UI-01–04 |
-| 2 — Core + native player | Opt-in approved local library, authenticated supervisor handoff, Core playback/persistence, track selection and tile-focus restoration are implemented in software. Real-mpv Ubuntu smoke passed for `ab33ca0`; physical decode, sound/subtitle rendering, and window-manager focus handoff are pending. Production cross-account permissions belong to appliance provisioning. | [Playback and service boundaries](ARCHITECTURE.md#3-components-and-interfaces), [local library](runbooks/local-library.md), [native smoke](runbooks/native-playback-smoke.md), [ADR-0019](adr/0019-local-library-desktop-mode.md), LIB-01/02, PLAY-01/02/04 |
+| 2 — Core + native player | Opt-in approved local library, authenticated supervisor handoff, Core playback/persistence, track selection and tile-focus restoration are implemented in software. Real-mpv Ubuntu smoke passed for `79250f1`; physical decode, sound/subtitle rendering, and window-manager focus handoff are pending. Production cross-account permissions belong to appliance provisioning. | [Playback and service boundaries](ARCHITECTURE.md#3-components-and-interfaces), [local library](runbooks/local-library.md), [native smoke](runbooks/native-playback-smoke.md), [ADR-0019](adr/0019-local-library-desktop-mode.md), LIB-01/02, PLAY-01/02/04 |
 | 3–4 — Appliance and isolation | Not started. Provisioning/recovery and real fail-closed packet-capture evidence are independent of the mock UI. | [ADR-0001](adr/0001-linux-appliance.md), [ADR-0004](adr/0004-vpn-isolation.md), BOOT-01/02, INST-01, VPN-01–03 |
 | 5–6 — Authorized P2P, remote and admin | Not started. Requires the Phase 4 gate before P2P, plus verified range/cache behavior, physical remote testing and authenticated administration. | [ADR-0005](adr/0005-torrent-streaming.md), [ADR-0007](adr/0007-remote-input.md), [ADR-0009](adr/0009-admin-security.md), PLAY-03, SRC, CACHE, REM, ADM |
 | 7 — Release | Not started. Signed amd64 artifacts, rollback/recovery, update tests, and physical performance and acceptance evidence are still required. | [PRD performance and acceptance](PRD.md#7-non-functional-targets), [ADR-0008](adr/0008-build-deployment.md), [ADR-0010](adr/0010-updates-recovery.md), INST-01, UPD-01 |
@@ -109,12 +109,17 @@ Install/backup, recovery login, update/rollback, VPN setup and leak verification
 
 ## Target-independent work and evidence
 
-- [GitHub Actions run #8, native-playback](https://github.com/egg-ai-agent/nexus/actions/runs/49123080978/job/151108587465)
-  succeeded for `ab33ca0` on Ubuntu CI. The public job view confirms the
-  job result; step logs and timing values require sign-in. The workflow
-  checks H.264/1080p, seek, advancement and resume using real mpv under
-  Xvfb with null audio. It does **not** verify the physical PC, VA-API, audible
-  sound, subtitle rendering or real window focus (PLAY-01/04, UI-01).
+- [GitHub Actions run #10, native-playback](https://github.com/egg-ai-agent/nexus/actions/runs/49124541723/job/151113202435)
+  succeeded in 40 s for `79250f1` on Ubuntu 24.04 amd64, following the
+  [initial successful run #8](https://github.com/egg-ai-agent/nexus/actions/runs/49123080978/job/151108587465).
+  The job checks H.264/1080p, advancement, seek and resume with real mpv
+  under Xvfb and null audio (PLAY-01/02/04). The public summary confirms
+  success; step logs and position measurements require sign-in.
+- [Run #10, tv-scaffold](https://github.com/egg-ai-agent/nexus/actions/runs/49124541723/job/151113202166)
+  succeeded in 57 s and included both Electron smoke commands, including
+  the approved local desktop focus test (LIB-01/02, UI-01). These jobs do
+  **not** verify the physical PC, VA-API, sound, subtitle rendering, or
+  production window-manager focus.
 - **Local software evidence:** approved-root canonical containment, private
   supervisor bootstrap, session lifecycle, redacted errors, durable SQLite
   resume, audio/subtitle commands and tile-focus restoration were exercised

@@ -122,8 +122,14 @@ try {
   // reset-failed for a successful unit the manager may already have unloaded.
   await configure('fail');
   await systemctl('start', failingSession);
-  await waitFor('start-limit-hit after repeated failure', async () => await state(failingService, 'Result') === 'start-limit-hit');
-  if ((await events()).filter(event => event === 'started').length !== 3) {
+  const starts = async () => (await events()).filter(event => event === 'started').length;
+  await waitFor('terminal failure after three starts', async () =>
+    await starts() === 3 && await state(failingService, 'SubState') === 'failed');
+  // A manager may retain the last process's exit-code result. Verify the
+  // actual refusal and lack of another process launch, not a result label.
+  const refused = await systemctl('start', failingService).then(() => false, () => true);
+  await delay(3500); // One full configured restart interval.
+  if (!refused || await starts() !== 3 || await state(failingService) !== 'failed') {
     throw new Error('Viewer did not honor its three-start rate limit');
   }
   console.log('Viewer user manager: DISPLAY guard, graphical session stop, graceful child flush and restart limit passed.');

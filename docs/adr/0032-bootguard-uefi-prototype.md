@@ -7,7 +7,7 @@
 Test the smallest real unlock path before writing the appliance installer.
 Use the Ubuntu generic amd64 kernel with a dedicated initramfs and a
 disposable q35/OVMF UEFI guest with no virtual NIC. The initramfs binds the
-fixture's system disk by both its fixed virtio device and the expected
+fixture's system disk by both its dedicated virtio serial and the expected
 LUKS UUID, considers only USB block devices for keys, mounts them read-only
 with nodev, nosuid and noexec, and passes an exact 32-byte FAT file to
 cryptsetup. It does not accept arbitrary devices or shell commands from

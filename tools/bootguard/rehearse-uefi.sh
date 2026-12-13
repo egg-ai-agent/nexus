@@ -24,7 +24,7 @@ copy_program() {
   done < <(ldd "$source" | awk '$2 == "=>" && $3 ~ /^\// {print $3} $1 ~ /^\// {print $1}')
 }
 install -m 0755 /bin/busybox "$tree/bin/busybox"
-for applet in sh mount umount mkdir sleep readlink stat switch_root dd od tr; do ln -s busybox "$tree/bin/$applet"; done
+for applet in sh mount umount mkdir sleep readlink stat switch_root dd od tr cat; do ln -s busybox "$tree/bin/$applet"; done
 copy_program "$(command -v cryptsetup)" sbin/cryptsetup
 copy_program "$(command -v kmod)" bin/kmod
 ln -s kmod "$tree/bin/modprobe"

@@ -73,8 +73,9 @@ def rehearse(kernel: str, *, preinserted: bool, provision: bool = False, tampere
         "-qmp", "unix:qmp.sock,server=on,wait=off",
         "-drive", f"if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/{firmware}",
         "-drive", "if=pflash,format=raw,file=vars.fd",
-        "-drive", "if=virtio,file=root.img,format=raw",
-        "-device", "qemu-xhci,id=usb",
+        "-drive", "if=none,id=root,file=root.img,format=raw",
+        "-device", "virtio-blk-pci,drive=root,addr=0x5,serial=NEXUS-FIXTURE-ROOT",
+        "-device", "qemu-xhci,id=usb,addr=0x7",
     ]
     if provision:
         options += ["-kernel", kernel, "-initrd", "provision.gz", "-append", "console=ttyS0,115200 loglevel=4"]
@@ -83,7 +84,7 @@ def rehearse(kernel: str, *, preinserted: bool, provision: bool = False, tampere
         options += [
             "-global", "driver=cfi.pflash01,property=secure,value=on",
             "-drive", f"if=none,id=esp,file={esp},format=raw,readonly=on",
-            "-device", "virtio-blk-pci,drive=esp,bootindex=1",
+            "-device", "virtio-blk-pci,drive=esp,addr=0x6,bootindex=1",
         ]
     for credential in ("wrong", "valid"):
         options += ["-drive", f"if=none,id={credential},file={credential}.img,format=raw,readonly=on"]

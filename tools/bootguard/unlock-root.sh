@@ -9,9 +9,8 @@ locked() {
     printf '%s\n' 'NEXUS BOOTGUARD' 'SYSTEM VOLUME LOCKED' 'INSERT AN AUTHORISED USB KEY'
 }
 
-# vda is the prototype's dedicated non-USB system disk, bound to its LUKS UUID.
-# The production installer must choose and attest the equivalent disk binding.
-root=/dev/vda
+# The system disk must be the dedicated virtio disk, not the ESP or USB media.
+# Match its fixture serial and LUKS UUID; letter order is not a binding.
 mapping=/dev/mapper/nexus-root
 key_mount=/run/bootguard-key
 if ! IFS= read -r expected_uuid < /etc/bootguard-root.uuid; then
@@ -65,6 +64,13 @@ while :; do
         locked
         exit 1
     fi
+    root=
+    for disk in /sys/class/block/vd*; do
+        if [ -r "$disk/serial" ] && [ "$(cat "$disk/serial")" = NEXUS-FIXTURE-ROOT ]; then
+            [ -z "$root" ] || { locked; exit 1; }
+            root="/dev/${disk##*/}"
+        fi
+    done
     if [ -b "$root" ] && [ "$(cryptsetup luksUUID "$root" 2>/dev/null)" = "$expected_uuid" ]; then
         for entry in /sys/class/block/*; do
             if try_usb "$entry"; then
